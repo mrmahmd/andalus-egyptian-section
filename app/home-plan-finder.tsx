@@ -45,7 +45,7 @@ export default function HomePlanFinder() {
         const { data, error } = await getSupabasePublicClient().from("weekly_plans")
           .select("school_classes(grade, section), academic_weeks!inner(week_number, label, starts_on, ends_on, parent_portal_visible)")
           .eq("status", "published")
-          .eq("academic_weeks.parent_portal_visible", true);
+          .eq("academic_weeks.parent_portal_visible", true).neq("academic_weeks.starts_on", "2026-11-22");
         if (error) throw error;
         if (cancelled) return;
         setPublishedPlans(((data ?? []) as unknown as Record<string, unknown>[]).map((item) => {
@@ -74,7 +74,8 @@ export default function HomePlanFinder() {
 
   return <section id="plan-finder" className="finder-shell page-width family-home-finder" aria-label={isArabic ? "اختر فصل طفلك" : "Choose your child’s class"} data-reveal>
     <div className="finder-heading"><span className="finder-icon" aria-hidden="true">WP</span><div><p className="eyebrow">{isArabic ? "ابدأ من هنا" : "START HERE"}</p><h2>{isArabic ? "اختر فصل طفلك" : "Choose your child’s class"}</h2><p className="family-finder-description">{isArabic ? "حدد الصف والشعبة، وسنفتح لك أحدث خطة متاحة." : "Choose a grade and class. We’ll find the latest available plan."}</p></div></div>
-    <div className="finder-fields family-finder-fields">
+    <div className="important-notes" dir={isArabic ? "rtl" : "ltr"}><strong>{isArabic ? "الأسبوع ١٢ · إجازة الخريف" : "Week 12 · Autumn Break"}</strong><p>{isArabic ? "٢٢–٢٨ نوفمبر ٢٠٢٦. الأسبوع بالكامل إجازة لجميع الصفوف." : "22–28 November 2026. All grades are on break for the entire week."}</p></div>
+      <div className="finder-fields family-finder-fields">
       <label><span className="parent-selector-label"><b aria-hidden="true">1</b>{isArabic ? "الصف الدراسي" : "Grade"}</span><select value={grade} onChange={(event) => { setGrade(event.target.value); if(event.target.value === "2") setSection("A"); }}>{Array.from({ length: 10 }, (_, index) => <option key={index + 1} value={index + 1}>{gradeLabel(index + 1)}</option>)}</select></label>
       <fieldset className="parent-section-field"><legend><span className="parent-selector-label"><b aria-hidden="true">2</b>{isArabic ? "الشعبة" : "Class"}</span></legend><div className="parent-section-options">{(grade === "2" ? ["A"] : ["A","B"]).map(value => <button type="button" key={value} aria-pressed={section === value} onClick={() => setSection(value)}><span>{classLabel(value)}</span>{section === value && <span aria-hidden="true">✓</span>}</button>)}</div></fieldset>
     </div>
