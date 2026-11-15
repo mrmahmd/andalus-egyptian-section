@@ -204,6 +204,9 @@ export default function WeeklyPlanPage() {
 
       // Each official slot can take one written lesson of the same subject and teacher.
       const pending = new Map<string, PublishedEntry[]>();
+      const matchesOfficialSlot = (entry: PublishedEntry | undefined, slot: ParentTimetableSlot) =>
+        Boolean(entry && slot.teacher_id && entry.teacher_id === slot.teacher_id
+          && one(entry.subjects)?.name_en === one(slot.subjects)?.name_en);
       const dictationDestinations = new Map<string, number>();
       const slotKey = (slot: ParentTimetableSlot) => `${slot.day_of_week}-${slot.period_number}`;
       const streamKey = (slot: ParentTimetableSlot) => `${one(slot.subjects)?.code}:${slot.teacher_id}`;
@@ -214,7 +217,7 @@ export default function WeeklyPlanPage() {
           if (slot.day_of_week < tripDay || slot.day_of_week >= 4 || !slot.teacher_id
             || holidayRows.some((holiday) => holiday.day_of_week === slot.day_of_week)
             || !slot.requires_weekly_plan_submission || !subject?.include_in_weekly_plan || fixedLessonText[subject.code]
-            || !entry || entry.teacher_id !== slot.teacher_id || one(entry.subjects)?.name_en !== subject.name_en) continue;
+            || !entry || !matchesOfficialSlot(entry, slot)) continue;
           if (selectedPlan.grade === 4 && slot.day_of_week === 2 && entry.teacher_id === faridTeacherId) continue;
           if (![entry.classwork, entry.homework, entry.classera_notes].some((field) => field?.trim())) continue;
           const key = streamKey(slot);
@@ -241,9 +244,9 @@ export default function WeeklyPlanPage() {
         if (isRescheduled) {
           const queue = pending.get(streamKey(slot));
           const next = queue?.[0];
-          publishedEntry = undefined;
-          if (next && (next.day_of_week < slot.day_of_week
-            || (next.day_of_week === slot.day_of_week && next.period_number <= slot.period_number))) {
+          // Thursday's original lesson still belongs to this slot if nothing can move into it.
+          if (slot.day_of_week !== 4 || !matchesOfficialSlot(publishedEntry, slot)) publishedEntry = undefined;
+          if (next && next.day_of_week < slot.day_of_week) {
             publishedEntry = queue?.shift();
             if (subject.code === "english_al" || subject.code === "english_ol") {
               const key = `${next.teacher_id}:${next.day_of_week}`;
