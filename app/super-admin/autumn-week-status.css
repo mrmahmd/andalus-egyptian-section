@@ -1,0 +1,50 @@
+.autumn-week-status {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 20px;
+  padding: clamp(18px, 3vw, 30px);
+  border: 1px solid #e4dbea;
+  border-radius: 20px;
+  background: linear-gradient(110deg, #fff 42%, #f8f2fc);
+  box-shadow: 0 8px 24px #2d20420a;
+  color: #21324c;
+  font-family: "Alexandria", "Cairo", sans-serif;
+}
+
+.autumn-week-date {
+  display: grid;
+  min-inline-size: 70px;
+  min-block-size: 70px;
+  place-content: center;
+  gap: 4px;
+  padding: 8px;
+  border-radius: 14px;
+  background: #f2e8f6;
+  color: #643571;
+  text-align: center;
+}
+
+.autumn-week-date span { font-size: 0.7rem; }
+.autumn-week-date strong { font-size: 1.5rem; line-height: 1.1; }
+.autumn-week-copy h2 { margin: 0; font-size: clamp(1.1rem, 2.3vw, 1.5rem); line-height: 1.5; }
+.autumn-week-copy p { margin: 4px 0 0; color: #516079; font-size: 0.82rem; line-height: 1.8; }
+.autumn-week-badge {
+  justify-self: end;
+  padding: 7px 13px;
+  border-radius: 999px;
+  background: #e5f3eb;
+  color: #205841;
+  font-size: 0.75rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.autumn-week-report { display: grid; gap: 14px; }
+.autumn-week-report .super-plan-report-filters { margin: 0; }
+
+@media (max-width: 520px) {
+  .autumn-week-status { grid-template-columns: auto minmax(0, 1fr); gap: 12px; }
+  .autumn-week-badge { grid-column: 2; justify-self: start; }
+  .autumn-week-date { min-inline-size: 58px; min-block-size: 58px; }
+}

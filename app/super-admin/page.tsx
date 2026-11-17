@@ -8,7 +8,8 @@ import { readSchoolDashboardDirectory, type SchoolDashboardDirectory } from "../
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { StaffLanguagePreference } from "../language-switcher";
 import { getSupabaseBrowserClient } from "../../lib/supabase/client";
-import { formatAcademicWeekRange, isAutumnBreakWeek, formatStaffWeekOption, autumnBreakWeekLabel, autumnBreakAchievementLabel } from "../../lib/format-academic-week";
+import { formatAcademicWeekRange, isAutumnBreakWeek, formatStaffWeekOption, autumnBreakWeekLabel } from "../../lib/format-academic-week";
+import "./autumn-week-status.css";
 import { supervisorReportProgress } from "../../lib/supervisor-report-progress";
 import { classApprovalState, classApprovalLabel, schoolPublicationSummary, schoolPublicationCandidates, publishSchoolTargets, type ClassApprovalState, type SchoolPublicationTarget } from "../../lib/school-publication";
 import SchoolPublicationDialog, { type PublicationNotice } from "./school-publication-dialog";
@@ -17,6 +18,20 @@ import TeacherPublicationDialog, { type ExceptionalTeacherTarget } from "./teach
 import "../exceptional-publication.css";
 import WeeklyGapPanel from "./weekly-gap-panel";
 import { missingTeacherLessons, teacherGapGroups, supervisorGapGroups, type TeacherGapClass, type ApprovalGap } from "../../lib/weekly-gap-report";
+
+function AutumnWeekStatus({ arabic }: { arabic: boolean }) {
+  return <article className="autumn-week-status" dir={arabic ? "rtl" : "ltr"} role="status">
+    <div className="autumn-week-date">
+      <span>{arabic ? "الأسبوع" : "Week"}</span>
+      <strong>{arabic ? "١٢" : "12"}</strong>
+    </div>
+    <div className="autumn-week-copy">
+      <h2>{arabic ? "إجازة الخريف" : "Autumn Break"}</h2>
+      <p>{arabic ? "كتابة الخطط مغلقة لهذا الأسبوع." : "Plan writing is closed this week."}</p>
+    </div>
+    <span className="autumn-week-badge">{arabic ? "غير مطلوب" : "Not required"}</span>
+  </article>;
+}
 
 type AccountRole = "Teacher" | "Admin";
 type AccountStatus = "Not Registered" | "Pending" | "Active" | "Suspended" | "Rejected";
@@ -1415,7 +1430,7 @@ export default function SuperAdminPage() {
               <div><span>{dashboardArabic ? "متابعة حية للمدرسة" : "Live school overview"}</span><h2>{dashboardArabic ? "كل ما تحتاج متابعته، في مكان واحد" : "Everything that needs your attention"}</h2><p>{dashboardArabic ? "اختر الأسبوع لعرض إنجاز المعلمين، اعتماد المشرفين، وحالة النشر دون تغيير أي خطة." : "Choose a week to see teacher completion, supervisor approvals and publication status without changing any plan."}</p></div>
               <label>{dashboardArabic ? "الأسبوع الدراسي" : "School week"}<select value={selectedPlanWeekId} disabled={loading || busy} onChange={(event) => selectPlanWeek(event.target.value)}>{academicWeeks.map((week) => <option key={week.id} value={week.id}>{formatStaffWeekOption(week, dashboardArabic, dashboardArabic ? undefined : week.label)}</option>)}</select></label>
             </section>
-            {selectedAutumnBreak ? <article className="teacher-card super-overview-report" role="status"><h2>{autumnBreakAchievementLabel(dashboardArabic)}</h2><p>{autumnBreakWeekLabel(dashboardArabic)}</p></article> : <>
+            {selectedAutumnBreak ? <AutumnWeekStatus arabic={dashboardArabic} /> : <>
             <section className="super-overview-stats" aria-label="Weekly school progress" aria-busy={loading}>
               <article><span>{dashboardArabic ? "إنجاز المعلمين" : "Teacher completion"}</span><strong>{reportReady ? `${schoolWeeklyCompletionPercent}%` : "—"}</strong><p>{reportReady ? <>{completedLessonTotal} / {requiredLessonCount} {dashboardArabic ? "حصة مكتملة في الفصول المكلفين بها" : "assigned lessons with Classwork"}</> : reportLoadingMessage}</p><i style={{ width: reportReady ? `${schoolWeeklyCompletionPercent}%` : "0%" }} />{reportReady && overviewTeacherGaps.length > 0 && <button type="button" className="super-overview-gap-button" onClick={() => setOverviewGapView(overviewGapView === "teachers" ? null : "teachers")}>{dashboardArabic ? "عرض نواقص المعلمين" : "View teacher gaps"}</button>}</article>
               <article><span>{dashboardArabic ? "بانتظار المشرف" : "Waiting for supervisor"}</span><strong>{reportReady ? trackingStatusCounts.submitted : "—"}</strong><p>{reportReady ? dashboardArabic ? "خطة مرسلة تحتاج مراجعة" : "submitted plans need review" : reportLoadingMessage}</p>{reportReady && overviewSupervisorGaps.length > 0 && <button type="button" className="super-overview-gap-button" onClick={() => setOverviewGapView(overviewGapView === "supervisors" ? null : "supervisors")}>{dashboardArabic ? "عرض الاعتمادات الناقصة" : "View pending approvals"}</button>}</article>
@@ -1463,9 +1478,9 @@ export default function SuperAdminPage() {
             <article className="teacher-card super-system-card"><span>TC</span><h2>Teacher</h2><p>Creates weekly-plan content only for the classes and subjects assigned by the General Supervisor.</p><strong>{accounts.filter((account) => account.role === "Teacher").length} listed teachers</strong></article>
           </section>}
 
-          {activeSection === "plans" && (selectedAutumnBreak ? <section className="teacher-card" role="status">
-            <label>{dashboardArabic ? "الأسبوع الدراسي" : "School week"}<select value={selectedPlanWeekId} onChange={(event) => selectPlanWeek(event.target.value)}>{academicWeeks.map((week) => <option key={week.id} value={week.id}>{formatStaffWeekOption(week, dashboardArabic)}</option>)}</select></label>
-            <h2>{autumnBreakAchievementLabel(dashboardArabic)}</h2><p>{autumnBreakWeekLabel(dashboardArabic)}</p>
+          {activeSection === "plans" && (selectedAutumnBreak ? <section className="autumn-week-report">
+            <div className="super-admin-filters super-plan-report-filters"><label>{dashboardArabic ? "الأسبوع الدراسي" : "School week"}<select value={selectedPlanWeekId} onChange={(event) => selectPlanWeek(event.target.value)}>{academicWeeks.map((week) => <option key={week.id} value={week.id}>{formatStaffWeekOption(week, dashboardArabic)}</option>)}</select></label></div>
+            <AutumnWeekStatus arabic={dashboardArabic} />
           </section> : <>
             <section className="super-plan-report-summary" aria-label="Weekly publication report">
               <article><small>Fully published classes</small><strong>{fullyPublishedClassCount}<em> / {weeklyClassCoverage.length}</em></strong><p>Every assigned teacher has published content</p></article>
