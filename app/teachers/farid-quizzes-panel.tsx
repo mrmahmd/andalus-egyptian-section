@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { getSupabaseBrowserClient } from "../../lib/supabase/client";
-import { formatAcademicWeekRange } from "../../lib/format-academic-week";
+import { formatStaffWeekOption, isAutumnBreakWeek } from "../../lib/format-academic-week";
 
 type Week = { id: string; week_number: number; starts_on: string; ends_on: string };
 type Assignment = { classId: string; subjectId: string; subject: string; grade: number; section: string };
@@ -78,7 +78,7 @@ export default function FaridQuizzesPanel({ weeks, assignments, teacherId, initi
     return new Intl.DateTimeFormat(arabic ? "ar-EG" : "en-GB", { day: "numeric", month: "short" }).format(date);
   };
   const save = async () => {
-    if (readOnly) return;
+    if (readOnly || isAutumnBreakWeek(selectedWeek)) return;
     if (!selectedClass || !selectedSubject || !selectedWeek || !teacherId || !content.trim()) {
       setFeedback(arabic ? "اختر الأسبوع والفصل واكتب محتوى الاختبار." : "Choose a week and class, then enter quiz content.");
       return;
@@ -96,7 +96,7 @@ export default function FaridQuizzesPanel({ weeks, assignments, teacherId, initi
     finally { setBusy(false); }
   };
   const remove = async () => {
-    if (readOnly) return;
+    if (readOnly || isAutumnBreakWeek(selectedWeek)) return;
     const current = items.find((item) => item.day_of_week === day && item.programme === programme);
     if (!current || !window.confirm(arabic ? "حذف هذا الاختبار؟" : "Delete this quiz?")) return;
     setBusy(true); setFeedback("");
@@ -113,14 +113,14 @@ export default function FaridQuizzesPanel({ weeks, assignments, teacherId, initi
   return <section className={`teacher-card farid-teacher-quizzes ${embedded ? "is-embedded" : ""}`} dir={arabic ? "rtl" : "ltr"}>
     <div className="farid-feature-head"><span className="farid-feature-icon">Q</span><div><small>{arabic ? "قسم مخصص لمحمد فريد" : "MOHAMED FARID · QUIZZES"}</small><h2>{arabic ? "اختبارات الخطة الأسبوعية" : "Weekly plan quizzes"}</h2><p>{arabic ? "حدد يوم الاختبار والبرنامج واكتب المحتوى. احفظ الاختبار من الزر الخاص به؛ لا يكفي حفظ مسودة الحصص." : "Choose the quiz day and programme, then save the quiz separately from your lesson draft."}</p></div></div>
     <div className="farid-feature-grid">
-      {!embedded && <label>{arabic ? "الأسبوع" : "Week"}<select value={weekId} onChange={(event) => setWeekId(event.target.value)}>{weeks.map((week) => <option key={week.id} value={week.id}>{arabic ? `الأسبوع ${week.week_number}` : `Week ${week.week_number}`} · {formatAcademicWeekRange(week, arabic ? "ar-EG" : "en-GB")}</option>)}</select></label>}
+      {!embedded && <label>{arabic ? "الأسبوع" : "Week"}<select value={weekId} onChange={(event) => setWeekId(event.target.value)}>{weeks.map((week) => <option key={week.id} value={week.id} disabled={isAutumnBreakWeek(week)}>{formatStaffWeekOption(week, arabic)}</option>)}</select></label>}
       {!embedded && <label>{arabic ? "الفصل" : "Class"}<select value={classId} onChange={(event) => setClassId(event.target.value)}>{englishClasses.map((item) => <option key={item.classId} value={item.classId}>{arabic ? `الصف ${item.grade} · الشعبة ${item.section}` : `Grade ${item.grade} · Class ${item.section}`}</option>)}</select></label>}
       {embedded && <div className="farid-feature-context">{arabic ? `الأسبوع ${selectedWeek?.week_number ?? "—"} · الصف ${selectedClass?.grade ?? "—"} · الشعبة ${selectedClass?.section ?? "—"}` : `Week ${selectedWeek?.week_number ?? "—"} · Grade ${selectedClass?.grade ?? "—"} · Class ${selectedClass?.section ?? "—"}`}</div>}
       <label>{arabic ? "يوم الاختبار" : "Quiz day"}<select value={day} onChange={(event) => setDay(Number(event.target.value))}>{dayNames.map((name, index) => <option key={name} value={index}>{arabic ? arabicDays[index] : name} · {quizDate(index)}</option>)}</select></label>
       <label>{arabic ? "المادة / البرنامج" : "Subject / programme"}<select value={programme} onChange={(event) => setProgramme(event.target.value)} translate="no" lang="en" dir="ltr"><option value="English OL" disabled={!assignments.some((item) => item.classId === selectedClassId && item.subject === "English OL")}>English OL</option><option value="Connect Plus" disabled={!assignments.some((item) => item.classId === selectedClassId && item.subject === "English AL")}>Connect Plus</option></select></label>
       <label className="farid-feature-wide">{arabic ? "محتوى الاختبار" : "Quiz content"}<textarea rows={4} maxLength={2500} value={content} onChange={(event) => setContent(event.target.value)} placeholder={arabic ? "اكتب ما سيُختبر فيه الطلاب" : "Enter the quiz content"} /></label>
     </div>
-    {!readOnly && <div className="farid-feature-actions"><button type="button" className="teacher-primary-button" disabled={busy || loading || !selectedClass} onClick={() => void save()}>{busy ? arabic ? "جارٍ الحفظ…" : "Saving…" : arabic ? "حفظ الاختبار" : "Save quiz"}</button>{items.some((item) => item.day_of_week === day && item.programme === programme) && <button type="button" className="farid-feature-remove" disabled={busy} onClick={() => void remove()}>{arabic ? "حذف الاختبار" : "Delete quiz"}</button>}</div>}
+    {!readOnly && !isAutumnBreakWeek(selectedWeek) && <div className="farid-feature-actions"><button type="button" className="teacher-primary-button" disabled={busy || loading || !selectedClass} onClick={() => void save()}>{busy ? arabic ? "جارٍ الحفظ…" : "Saving…" : arabic ? "حفظ الاختبار" : "Save quiz"}</button>{items.some((item) => item.day_of_week === day && item.programme === programme) && <button type="button" className="farid-feature-remove" disabled={busy} onClick={() => void remove()}>{arabic ? "حذف الاختبار" : "Delete quiz"}</button>}</div>}
     {feedback && <p className="farid-feature-feedback" role="status">{feedback}</p>}
     <div className="farid-feature-list"><h3>{arabic ? "اختبارات الفصل في هذا الأسبوع" : "This class’s quizzes"}</h3>{items.length ? items.map((item) => <article key={item.id}><strong>{arabic ? arabicDays[item.day_of_week] : dayNames[item.day_of_week]} · {quizDate(item.day_of_week)}</strong><b translate="no" lang="en" dir="ltr">{item.programme}</b><p>{item.content}</p></article>) : <p>{loading ? arabic ? "جارٍ تحميل الاختبارات…" : "Loading quizzes…" : arabic ? "لا توجد اختبارات مسجلة لهذا الفصل والأسبوع." : "No quizzes for this class and week."}</p>}</div>
   </section>;

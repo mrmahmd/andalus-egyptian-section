@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { getSupabaseBrowserClient } from "../../lib/supabase/client";
-import { formatAcademicWeekRange } from "../../lib/format-academic-week";
+import { formatStaffWeekOption, isAutumnBreakWeek } from "../../lib/format-academic-week";
 
 type Week = { id: string; week_number: number; starts_on: string; ends_on: string };
 type SchoolClass = { id: string; grade: number; section: string };
@@ -122,7 +122,7 @@ export default function AnnouncementsPanel({ weeks, classes, adminId, weekId, on
   return <section ref={editorRef} className="teacher-card farid-admin-announcements" dir={arabic ? "rtl" : "ltr"}>
     <div className="farid-feature-head"><span className="farid-feature-icon">✦</span><div><small>{arabic ? "مساحة إعلانات خاصة" : "PRIVATE ANNOUNCEMENT CONTROL"}</small><h2>{arabic ? "إعلانات الخطة الأسبوعية" : "Weekly plan announcements"}</h2><p>{arabic ? "اختر الأسبوع والفصل واليوم، ثم اكتب الإعلان الذي سيظهر فوق خطة ولي الأمر." : "Choose a week, class and day. Announcements appear above the family weekly plan."}</p></div></div>
     <div className="farid-feature-grid">
-      <label>{arabic ? "الأسبوع" : "Week"}<select value={weekId} onChange={(event) => onWeekChange(event.target.value)}>{weeks.map((week) => <option key={week.id} value={week.id}>{arabic ? `الأسبوع ${week.week_number}` : `Week ${week.week_number}`} · {formatAcademicWeekRange(week, arabic ? "ar-EG" : "en-GB")}</option>)}</select></label>
+      <label>{arabic ? "الأسبوع" : "Week"}<select value={weekId} onChange={(event) => onWeekChange(event.target.value)}>{weeks.map((week) => <option key={week.id} value={week.id} disabled={isAutumnBreakWeek(week)}>{formatStaffWeekOption(week, arabic)}</option>)}</select></label>
       <label>{arabic ? "الفصل المستهدف" : "Target class"}<select value={classId} onChange={(event) => setClassId(event.target.value)}>{classes.map((item) => <option key={item.id} value={item.id}>{classLabel(item)}</option>)}</select></label>
       <label>{arabic ? "يوم الإعلان" : "Announcement day"}<select value={day} onChange={(event) => setDay(Number(event.target.value))}>{dayNames.map((name, index) => <option key={name} value={index}>{arabic ? arabicDays[index] : name}</option>)}</select></label>
       <label>{arabic ? "عنوان الإعلان" : "Announcement title"}<input maxLength={120} value={title} onChange={(event) => setTitle(event.target.value)} placeholder="Important announcement" /></label>
