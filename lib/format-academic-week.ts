@@ -27,21 +27,3 @@ export function formatAcademicWeekRange(
 
   return `${day.format(start)} ${month.format(start)} ${year.format(start)} - ${day.format(end)} ${month.format(end)} ${year.format(end)}`;
 }
-
-export function isAutumnBreakWeek(week?: { week_number: number; starts_on: string } | null) {
-  return week?.week_number === 12 && week.starts_on === "2026-11-22";
-}
-
-export function autumnBreakWeekLabel(arabic: boolean) {
-  return arabic ? "الأسبوع ١٢ · إجازة الخريف · مغلق للكتابة" : "Week 12 · Autumn Break · Closed for writing";
-}
-
-export function autumnBreakAchievementLabel(arabic: boolean) {
-  return arabic ? "إجازة الخريف — غير مطلوب" : "Autumn Break — Not required";
-}
-
-export function formatStaffWeekOption(week: AcademicWeekDateRange & { week_number: number }, arabic: boolean, fallback?: string) {
-  if (isAutumnBreakWeek(week)) return autumnBreakWeekLabel(arabic);
-  const title = fallback || (arabic ? `الأسبوع ${week.week_number}` : `Week ${week.week_number}`);
-  return `${title} · ${formatAcademicWeekRange(week, arabic ? "ar-EG" : "en-GB")}`;
-}

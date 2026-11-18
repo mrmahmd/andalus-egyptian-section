@@ -3045,28 +3045,3 @@ html[dir="ltr"] .teacher-portal:not(.super-admin-portal),
 .october-exam-notice small { font-weight: 700; }
 .weekly-table td.october-exam-cell:not(.day-cell):not(.course-cell) { background: #edf7fc; color: #9b287e; text-align: center; font-size: 1.1rem; font-weight: 800; letter-spacing: .02em; }
 @media print { .weekly-table td.october-exam-cell:not(.day-cell):not(.course-cell) { color: #83246a; background: #edf7fc; print-color-adjust: exact; -webkit-print-color-adjust: exact; } }
-
-.autumn-break-card {
-  display: flex;
-  align-items: flex-start;
-  gap: 12px;
-  padding: 16px;
-  border: 1px solid #e8bd8c;
-  border-inline-start: 4px solid #ab591c;
-  border-radius: 15px;
-  background: #fff3e4;
-  color: #5d3114;
-}
-.autumn-break-week {
-  flex: none;
-  padding: 5px 9px;
-  border-radius: 8px;
-  background: #763d19;
-  color: white;
-  font-size: .8rem;
-  font-weight: 800;
-}
-.autumn-break-card strong { display: block; }
-.autumn-break-card p { margin: 4px 0 0; font-size: .85rem; }
-.family-home-finder .autumn-break-card { margin-block: 12px; }
-@media print { .autumn-break-card { display: none; } }
