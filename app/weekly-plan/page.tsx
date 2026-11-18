@@ -12,6 +12,7 @@ import { isOctoberExam, octoberExamText } from "../../lib/october-exam";
 import ParentPlanReader from "./parent-plan-reader";
 import { PlanHolidayRow } from "./plan-holiday";
 import { parentPlanTextScript } from "../../lib/parent-plan-reader";
+import { isUmrahTripPlan, planUmrahTripShift, slotKey, umrahTripDay, umrahTripTitle } from "../../lib/umrah-trip";
 
 type PublishedPlan = { id: string; weekId: string; classId: string; grade: number; section: string; weekNumber: number; weekLabel: string; startsOn: string; endsOn: string };
 type LiveLesson = { day_of_week: number; period_number: number; course: string; classwork: string; homework: string; notes: string };
@@ -27,6 +28,7 @@ type PublishedEntry = {
   subjects: { parent_plan_name: string; name_en: string } | { parent_plan_name: string; name_en: string }[] | null;
 };
 type ParentTimetableSlot = {
+  teacher_id: string | null;
   day_of_week: number;
   period_number: number;
   requires_weekly_plan_submission: boolean;
@@ -170,10 +172,10 @@ export default function WeeklyPlanPage() {
         const supabase = getSupabasePublicClient();
         const [planResult, holidayResult, timetableResult] = await Promise.all([
         supabase.from("weekly_plans")
-        .select("plan_entries(day_of_week, period_number, classwork, homework, classera_notes, subjects(parent_plan_name, name_en)), plan_quizzes(quiz_date, details, subjects(parent_plan_name)), plan_notes(note_text)")
+        .select("plan_entries(day_of_week, period_number, classwork, homework, classera_notes, subjects(parent_plan_name, name_en)), plan_quizzes(quiz_date, details, subjects(parent_plan_name)), plan_notes(note_text, teacher_id)")
         .eq("id", selectedPlan.id).eq("status", "published").maybeSingle(),
         supabase.from("weekly_plan_holidays").select("day_of_week, title, note").eq("week_id", selectedPlan.weekId),
-        supabase.from("timetable_slots").select("day_of_week, period_number, requires_weekly_plan_submission, subjects(code, parent_plan_name, name_en, include_in_weekly_plan)").eq("class_id", selectedPlan.classId).order("day_of_week").order("period_number"),
+        supabase.from("timetable_slots").select("day_of_week, period_number, teacher_id, requires_weekly_plan_submission, subjects(code, parent_plan_name, name_en, include_in_weekly_plan)").eq("class_id", selectedPlan.classId).order("day_of_week").order("period_number"),
         ]);
         if (planResult.error) throw planResult.error;
         if (holidayResult.error) throw holidayResult.error;
@@ -184,9 +186,21 @@ export default function WeeklyPlanPage() {
         const holidayData = holidayResult.data;
         const timetableData = timetableResult.data;
       const entries = (data?.plan_entries ?? []) as unknown as PublishedEntry[];
-      const holidayRows = (holidayData ?? []) as LiveHoliday[];
       const publishedEntryByPeriod = new Map(entries.map((entry) => [`${entry.day_of_week}-${entry.period_number}`, entry]));
       const parentSlots = (timetableData ?? []) as unknown as ParentTimetableSlot[];
+      // Week 12 Umrah trip: Wednesday becomes one merged row and its lessons move
+      // to each teacher's next Thursday period; saved plan text is not changed.
+      const hasUmrahTrip = isUmrahTripPlan(selectedPlan.weekNumber, selectedPlan.startsOn, selectedPlan.grade);
+      const holidayRows = ((holidayData ?? []) as LiveHoliday[]).filter((holiday) => !hasUmrahTrip || holiday.day_of_week !== umrahTripDay);
+      if (hasUmrahTrip) holidayRows.push({ day_of_week: umrahTripDay, title: umrahTripTitle, note: null });
+      const umrahShift = hasUmrahTrip ? planUmrahTripShift(parentSlots.map((slot) => {
+        const subject = one(slot.subjects);
+        const writable = subject && slot.teacher_id && slot.requires_weekly_plan_submission && subject.include_in_weekly_plan && !fixedLessonText[subject.code];
+        return { day_of_week: slot.day_of_week, period_number: slot.period_number, teacherId: slot.teacher_id, stream: writable ? `${subject.code}:${slot.teacher_id}` : null };
+      }), (day, period) => {
+        const entry = publishedEntryByPeriod.get(slotKey(day, period));
+        return Boolean(entry && [entry.classwork, entry.homework, entry.classera_notes].some((field) => field?.trim()));
+      }) : null;
       const lessonRows = parentSlots.flatMap((slot) => {
         if (isOctoberExam(selectedPlan.weekNumber, slot.period_number, slot.day_of_week, selectedPlan.grade)) return [{ day_of_week: slot.day_of_week, period_number: slot.period_number, course: "Examination", classwork: octoberExamText, homework: "—", notes: "—" }];
         const previousPosition = gradeEightHistoricalCounterpart(selectedPlan.grade, selectedPlan.section, selectedPlan.weekNumber, slot.day_of_week, slot.period_number);
@@ -196,7 +210,8 @@ export default function WeeklyPlanPage() {
         const fixed = fixedLessonText[subject.code];
         if (fixed) return [{ day_of_week: slot.day_of_week, period_number: slot.period_number, course: fixed.course, classwork: fixed.classwork, homework: "—", notes: "—" }];
         if (!slot.requires_weekly_plan_submission || !subject.include_in_weekly_plan) return [];
-        const publishedEntry = publishedEntryByPeriod.get(`${slot.day_of_week}-${slot.period_number}`);
+        const umrahSource = umrahShift?.thursdaySources.get(slotKey(slot.day_of_week, slot.period_number));
+        const publishedEntry = publishedEntryByPeriod.get(umrahSource ? slotKey(umrahSource.day_of_week, umrahSource.period_number) : slotKey(slot.day_of_week, slot.period_number));
         const publishedSubject = publishedEntry ? one(publishedEntry.subjects) : null;
         return [{
           day_of_week: slot.day_of_week,
@@ -210,12 +225,16 @@ export default function WeeklyPlanPage() {
       setLiveLessons(lessonRows.filter((lesson) => !holidayRows.some((holiday) => holiday.day_of_week === lesson.day_of_week)).concat(holidayRows.map((holiday) => ({ day_of_week: holiday.day_of_week, period_number: 0, course: holiday.title, classwork: holiday.note || "No classes today.", homework: "—", notes: "School-wide holiday" }))).sort((a, b) => a.day_of_week - b.day_of_week || a.period_number - b.period_number));
       const quizzes = (data?.plan_quizzes ?? []) as unknown as { quiz_date: string | null; details: string; subjects: { parent_plan_name: string } | { parent_plan_name: string }[] | null }[];
       setLiveQuizzes(quizzes.filter((quiz) => Boolean(quiz.details)).map((quiz) => ({ course: one(quiz.subjects)?.parent_plan_name ?? "Subject", date: quiz.quiz_date ?? "", details: quiz.details })));
-      const dictations = ((data?.plan_notes ?? []) as unknown as { note_text: string }[])
-        .map((note) => parseEnglishDictation(note.note_text))
-        .filter((dictation): dictation is LiveDictation => Boolean(dictation))
+      const dictations = ((data?.plan_notes ?? []) as unknown as { note_text: string; teacher_id: string | null }[])
+        .flatMap((note) => {
+          const dictation = parseEnglishDictation(note.note_text);
+          if (!dictation) return [];
+          const day = umrahShift ? umrahShift.dictationDay(note.teacher_id, dictation.day) : dictation.day;
+          return day === null ? [] : [{ ...dictation, day }];
+        })
         .sort((a, b) => a.day - b.day);
       setLiveDictations(dictations);
-      setLiveHolidays((holidayData ?? []) as LiveHoliday[]);
+      setLiveHolidays(holidayRows);
       } catch (error) {
         if (cancelled) return;
         setLiveLessons([]);
