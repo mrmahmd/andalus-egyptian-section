@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
-import { isUmrahTripPlan, planUmrahTripShift, slotKey } from '../lib/umrah-trip.ts';
+import { isUmrahTripPlan, planUmrahTripShift, slotKey, umrahStreamSubject } from '../lib/umrah-trip.ts';
 
 const slot = (day, period, stream, teacherId = stream?.split(':')[1] ?? null) => ({ day_of_week: day, period_number: period, stream, teacherId });
 
@@ -36,12 +36,22 @@ test('teachers who wrote nothing on Wednesday keep Thursday as written; other te
   assert.equal(other.thursdaySources.size, 0);
 });
 
-test('dictation follows the moved lesson and disappears with removed lessons', () => {
-  const shift = planUmrahTripShift([slot(3, 2, 'english:t1'), slot(4, 3, 'english:t1'), slot(4, 4, 'math:t2')], () => true);
+test('Wednesday dictation follows the moved lesson; Thursday dictation always stays on Thursday', () => {
+  const shift = planUmrahTripShift([slot(3, 2, 'english:t1'), slot(4, 3, 'english:t1'), slot(3, 5, 'french:t3')], () => true);
   assert.equal(shift.dictationDay('t1', 3), 4);
-  assert.equal(shift.dictationDay('t1', 4), null);
-  assert.equal(shift.dictationDay('t2', 4), 4);
+  assert.equal(shift.dictationDay('t1', 4), 4);
+  assert.equal(shift.dictationDay('t3', 3), null, 'Removed Wednesday lesson removes its dictation');
   assert.equal(shift.dictationDay('t1', 1), 1);
+});
+
+test('English AL and OL of the same teacher are one subject, in period order', () => {
+  assert.equal(umrahStreamSubject('english_al'), 'english');
+  assert.equal(umrahStreamSubject('english_ol'), 'english');
+  assert.equal(umrahStreamSubject('arabic'), 'arabic');
+  // Grade 9A: Wed P6 (OL slot) and Wed P7 (AL slot), Thursday P3 (AL slot).
+  const s = (d, p, code) => slot(d, p, `${umrahStreamSubject(code)}:t8`);
+  const shift = planUmrahTripShift([s(3, 6, 'english_ol'), s(3, 7, 'english_al'), s(4, 3, 'english_al')], () => true);
+  assert.deepEqual([...shift.thursdaySources], [[slotKey(4, 3), { day_of_week: 3, period_number: 6 }]]);
 });
 
 test('the parent page shows the merged Wednesday row and reads the moved lesson', async () => {
@@ -49,4 +59,5 @@ test('the parent page shows the merged Wednesday row and reads the moved lesson'
   assert.match(page, /holidayRows\.push\(\{ day_of_week: umrahTripDay, title: umrahTripTitle/);
   assert.match(page, /umrahShift\?\.thursdaySources\.get/);
   assert.match(page, /setLiveHolidays\(holidayRows\)/);
+  assert.match(page, /umrahStreamSubject\(subject\.code\)/);
 });

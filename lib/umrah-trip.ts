@@ -15,11 +15,14 @@ export type UmrahPosition = { day_of_week: number; period_number: number };
 export type UmrahShift = {
   /** Thursday period key ("4-3") → the original position whose lesson it now shows. */
   thursdaySources: Map<string, UmrahPosition>;
-  /** Where a teacher's dictation for an original day now appears, or null when it is removed. */
+  /** Where a teacher's dictation now appears: Thursday stays Thursday; Wednesday follows the lesson or is removed. */
   dictationDay: (teacherId: string | null, day: number) => number | null;
 };
 
 export const slotKey = (day: number, period: number) => `${day}-${period}`;
+
+/** English AL and OL are one "English" subject for the move, as parents see them. */
+export const umrahStreamSubject = (code: string) => code.startsWith("english") ? "english" : code;
 
 /**
  * Each stream's lessons move forward in order: Wednesday lessons first, then the
@@ -41,10 +44,8 @@ export function planUmrahTripShift(slots: UmrahSlot[], hasLesson: (day: number, 
   const thursdaySources = new Map<string, UmrahPosition>();
   // teacher → original day → destination day for the teacher's surviving lessons.
   const placed = new Map<string, Map<number, number>>();
-  const shiftedTeachers = new Set<string>();
   for (const stream of streams.values()) {
     if (!stream.wednesday.length) continue;
-    if (stream.teacherId) shiftedTeachers.add(stream.teacherId);
     const sequence = [...stream.wednesday, ...stream.thursday];
     stream.thursday.forEach((slot, index) => {
       const source = sequence[index];
@@ -59,8 +60,7 @@ export function planUmrahTripShift(slots: UmrahSlot[], hasLesson: (day: number, 
   return {
     thursdaySources,
     dictationDay: (teacherId, day) => {
-      if (day !== umrahTripDay && day !== thursday) return day;
-      if (day === thursday && (!teacherId || !shiftedTeachers.has(teacherId))) return day;
+      if (day !== umrahTripDay) return day;
       return teacherId ? placed.get(teacherId)?.get(day) ?? null : null;
     },
   };

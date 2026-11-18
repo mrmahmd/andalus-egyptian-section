@@ -12,7 +12,7 @@ import { isOctoberExam, octoberExamText } from "../../lib/october-exam";
 import ParentPlanReader from "./parent-plan-reader";
 import { PlanHolidayRow } from "./plan-holiday";
 import { parentPlanTextScript } from "../../lib/parent-plan-reader";
-import { isUmrahTripPlan, planUmrahTripShift, slotKey, umrahTripDay, umrahTripTitle } from "../../lib/umrah-trip";
+import { isUmrahTripPlan, planUmrahTripShift, slotKey, umrahStreamSubject, umrahTripDay, umrahTripTitle } from "../../lib/umrah-trip";
 
 type PublishedPlan = { id: string; weekId: string; classId: string; grade: number; section: string; weekNumber: number; weekLabel: string; startsOn: string; endsOn: string };
 type LiveLesson = { day_of_week: number; period_number: number; course: string; classwork: string; homework: string; notes: string };
@@ -196,7 +196,7 @@ export default function WeeklyPlanPage() {
       const umrahShift = hasUmrahTrip ? planUmrahTripShift(parentSlots.map((slot) => {
         const subject = one(slot.subjects);
         const writable = subject && slot.teacher_id && slot.requires_weekly_plan_submission && subject.include_in_weekly_plan && !fixedLessonText[subject.code];
-        return { day_of_week: slot.day_of_week, period_number: slot.period_number, teacherId: slot.teacher_id, stream: writable ? `${subject.code}:${slot.teacher_id}` : null };
+        return { day_of_week: slot.day_of_week, period_number: slot.period_number, teacherId: slot.teacher_id, stream: writable ? `${umrahStreamSubject(subject.code)}:${slot.teacher_id}` : null };
       }), (day, period) => {
         const entry = publishedEntryByPeriod.get(slotKey(day, period));
         return Boolean(entry && [entry.classwork, entry.homework, entry.classera_notes].some((field) => field?.trim()));
