@@ -1,5 +1,6 @@
 "use client";
 import { gradeEightHistoricalCounterpart } from "../../lib/grade-eight-timetable";
+import { isUmrahTripDay } from "../../lib/umrah-trip";
 import { isOctoberExam } from "../../lib/october-exam";
 
 import Link from "next/link";
@@ -747,7 +748,11 @@ export default function SuperAdminPage() {
     ? loading ? "جارٍ تحميل الأسبوع…" : "تعذر التحقق من بيانات الأسبوع."
     : loading ? "Loading this week…" : "This week's data could not be verified.";
   const effectiveTimetableRequirements = useMemo(() => {
-    const weekRequirements = timetableRequirements.filter((requirement) => !isOctoberExam(selectedPlanWeek?.week_number, requirement.periodNumber, requirement.dayOfWeek, classes.find((item) => item.id === requirement.classId)?.grade)).map((requirement) => {
+    const weekRequirements = timetableRequirements.filter((requirement) => {
+      const grade = classes.find((item) => item.id === requirement.classId)?.grade;
+      return !isOctoberExam(selectedPlanWeek?.week_number, requirement.periodNumber, requirement.dayOfWeek, grade)
+        && !isUmrahTripDay(selectedPlanWeek?.starts_on, grade, requirement.dayOfWeek);
+    }).map((requirement) => {
       const schoolClass = classes.find((candidate) => candidate.id === requirement.classId);
       const previousPosition = gradeEightHistoricalCounterpart(schoolClass?.grade ?? 0, schoolClass?.section ?? "", selectedPlanWeek?.week_number ?? 7, requirement.dayOfWeek, requirement.periodNumber);
       const previous = previousPosition && timetableRequirements.find((candidate) => candidate.classId === requirement.classId && candidate.dayOfWeek === previousPosition[0] && candidate.periodNumber === previousPosition[1]);
