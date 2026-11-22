@@ -367,7 +367,7 @@ export default function TeachersDashboardPage() {
   const [builderHydrated, setBuilderHydrated] = useState(false);
   const autoSaveTimer = useRef<number | null>(null);
   const autoSavedSignature = useRef("");
-  const pendingSupervisorSubmission = useRef(false);
+  const pendingSupervisorSubmission = useRef<(() => Promise<void>) | null>(null);
   const [savedPlanId, setSavedPlanId] = useState("");
   const [copyDialogOpen, setCopyDialogOpen] = useState(false);
   const [copySourcePlan, setCopySourcePlan] = useState<WeeklyPlanRow | null>(null);
@@ -426,6 +426,7 @@ export default function TeachersDashboardPage() {
   }, []);
 
   const closeWeeklyEditor = useCallback((showOverview = false) => {
+    pendingSupervisorSubmission.current = null;
     setWeeklyBuilderOpen(false);
     setPublishedEditPlanId("");
     setApprovedEditPublished(false);
@@ -462,6 +463,7 @@ export default function TeachersDashboardPage() {
       ]);
       const requestedSection = url.searchParams.get("section");
       setActiveNav(requestedSection && availableSections.has(requestedSection) ? requestedSection : "Overview");
+      pendingSupervisorSubmission.current = null;
       setWeeklyBuilderOpen(false);
       setPublishedEditPlanId("");
       setApprovedEditPublished(false);
@@ -1092,7 +1094,7 @@ export default function TeachersDashboardPage() {
       return;
     }
     if (submitForReview) {
-      pendingSupervisorSubmission.current = false;
+      pendingSupervisorSubmission.current = null;
       setBuilderFeedback({ tone: "info", text: dashboardArabic ? isSupervisor ? "جارٍ اعتماد خطتك التعليمية تلقائيًا…" : "جارٍ إرسال الخطة الأسبوعية إلى المشرف…" : isSupervisor ? "Approving your teaching plan automatically…" : "Sending the weekly plan to your supervisor…" });
     }
     setSaving(true);
@@ -1184,6 +1186,23 @@ export default function TeachersDashboardPage() {
         if ((savedEntryRows ?? []).length !== entryRows.length) throw new Error("Supabase did not confirm every lesson save. Please try again.");
       }
 
+      if (quizDetails.trim() && quizSubjectId) {
+        const { error: oldQuizError } = await supabase.from("plan_quizzes").delete().eq("weekly_plan_id", weeklyPlanId).eq("teacher_id", profileId).eq("subject_id", quizSubjectId);
+        if (oldQuizError) throw oldQuizError;
+        const quizDate = new Date(`${selectedWeek.starts_on}T12:00:00`);
+        quizDate.setDate(quizDate.getDate() + Number(quizDay));
+        const { error: quizError } = await supabase.from("plan_quizzes").insert({ weekly_plan_id: weeklyPlanId, teacher_id: profileId, subject_id: quizSubjectId, quiz_date: quizDate.toISOString().slice(0, 10), details: quizDetails.trim() });
+        if (quizError) throw quizError;
+      }
+
+      const { error: oldNoteError } = await supabase.from("plan_notes").delete().eq("weekly_plan_id", weeklyPlanId).eq("teacher_id", profileId);
+      if (oldNoteError) throw oldNoteError;
+      if (departmentName === "English Department" && parseDictationWords(dictationWords).length > 0) {
+        const { error: noteError } = await supabase.from("plan_notes").insert({ weekly_plan_id: weeklyPlanId, teacher_id: profileId, note_text: encodeEnglishDictation(dictationDay, dictationWords) });
+        if (noteError) throw noteError;
+      }
+
+      // Save assessments and dictation before the status that triggers review or publication.
       const submittedAt = submitForReview ? new Date().toISOString() : null;
       const submissionRows = Array.from(new Set(editableClassSlots.filter((slot) => !approvedSubjectIds.has(slot.subject_id)).map((slot) => slot.subject_id))).map((subjectId) => ({
         weekly_plan_id: weeklyPlanId, teacher_id: profileId, subject_id: subjectId,
@@ -1218,23 +1237,6 @@ export default function TeachersDashboardPage() {
           || (savedSubmissionRows ?? []).some((row) => row.status !== expectedStatus || !row.submitted_at)
         )) throw new Error("Supabase did not confirm the supervisor submission. Please try again.");
       }
-
-      if (quizDetails.trim() && quizSubjectId) {
-        const { error: oldQuizError } = await supabase.from("plan_quizzes").delete().eq("weekly_plan_id", weeklyPlanId).eq("teacher_id", profileId).eq("subject_id", quizSubjectId);
-        if (oldQuizError) throw oldQuizError;
-        const quizDate = new Date(`${selectedWeek.starts_on}T12:00:00`);
-        quizDate.setDate(quizDate.getDate() + Number(quizDay));
-        const { error: quizError } = await supabase.from("plan_quizzes").insert({ weekly_plan_id: weeklyPlanId, teacher_id: profileId, subject_id: quizSubjectId, quiz_date: quizDate.toISOString().slice(0, 10), details: quizDetails.trim() });
-        if (quizError) throw quizError;
-      }
-
-      const { error: oldNoteError } = await supabase.from("plan_notes").delete().eq("weekly_plan_id", weeklyPlanId).eq("teacher_id", profileId);
-      if (oldNoteError) throw oldNoteError;
-      if (departmentName === "English Department" && parseDictationWords(dictationWords).length > 0) {
-        const { error: noteError } = await supabase.from("plan_notes").insert({ weekly_plan_id: weeklyPlanId, teacher_id: profileId, note_text: encodeEnglishDictation(dictationDay, dictationWords) });
-        if (noteError) throw noteError;
-      }
-
       }
       setSavedPlanId(weeklyPlanId);
       autoSavedSignature.current = autosaveSignature;
@@ -1274,8 +1276,9 @@ export default function TeachersDashboardPage() {
     } finally {
       setSaving(false);
       if (!submitForReview && pendingSupervisorSubmission.current) {
-        pendingSupervisorSubmission.current = false;
-        window.setTimeout(() => { void saveWholeWeek(true); }, 0);
+        const submitConfirmedDraft = pendingSupervisorSubmission.current;
+        pendingSupervisorSubmission.current = null;
+        void submitConfirmedDraft();
       }
     }
   };
@@ -1385,7 +1388,8 @@ export default function TeachersDashboardPage() {
   const sendConfirmedWeeklyPlan = () => {
     setSendConfirmationOpen(false);
     if (saving) {
-      pendingSupervisorSubmission.current = true;
+      // Keep the draft from the confirmation, rather than the earlier autosave snapshot.
+      pendingSupervisorSubmission.current = () => saveWholeWeek(true);
       setBuilderFeedback({ tone: "info", text: sendConfirmationArabic ? "جارٍ إكمال الحفظ التلقائي، ثم ستُرسل الخطة مباشرة." : "Finishing the automatic save, then the plan will be sent immediately." });
       return;
     }

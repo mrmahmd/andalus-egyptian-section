@@ -482,8 +482,30 @@ test("queues supervisor submission behind autosave and auto-approves supervisors
   const migration = await readFile(new URL("../supabase/migrations/20260919194546_resync_mohamed_hamad_and_autoapprove_supervisor_teaching_plans.sql", import.meta.url), "utf8");
 
   assert.match(teacherSource, /pendingSupervisorSubmission/);
-  assert.match(teacherSource, /if \(saving\) \{[\s\S]*pendingSupervisorSubmission\.current = true/);
+  assert.match(teacherSource, /if \(saving\) \{[\s\S]*pendingSupervisorSubmission\.current = \(\) => saveWholeWeek\(true\)/);
   assert.match(teacherSource, /if \(!submitForReview && pendingSupervisorSubmission\.current\)/);
+  const confirm = teacherSource.match(/  const sendConfirmedWeeklyPlan = \(\) => \{([\s\S]*?)\n  \};/)?.[1];
+  const drain = teacherSource.match(/      if \(!submitForReview && pendingSupervisorSubmission\.current\) \{[\s\S]*?\n      \}/)?.[0];
+  assert.ok(confirm && drain);
+  const pending = { current: null };
+  const sent = [];
+  const confirmDuringSave = new Function(
+    "pendingSupervisorSubmission", "saveWholeWeek", "saving", "setSendConfirmationOpen", "setBuilderFeedback", "sendConfirmationArabic", confirm,
+  );
+  const finishAutosave = new Function("pendingSupervisorSubmission", "saveWholeWeek", "submitForReview", drain);
+  confirmDuringSave(pending, (submit) => sent.push([submit, "latest confirmed content"]), true, () => {}, () => {}, false);
+  assert.deepEqual(sent, []);
+  finishAutosave(pending, (submit) => sent.push([submit, "older autosave content"]), false);
+  finishAutosave(pending, (submit) => sent.push([submit, "older autosave content"]), false);
+  assert.deepEqual(sent, [[true, "latest confirmed content"]]);
+
+  const save = teacherSource.slice(teacherSource.indexOf("  const saveWholeWeek"), teacherSource.indexOf("  const savePublishedEdit"));
+  const changeStatus = save.indexOf(".upsert(writableSubmissionRows");
+  assert.ok(changeStatus > -1);
+  for (const failure of ["if (entriesError) throw entriesError", "if (quizError) throw quizError", "if (noteError) throw noteError"]) {
+    const validation = save.indexOf(failure);
+    assert.ok(validation > -1 && validation < changeStatus, failure);
+  }
   assert.match(teacherSource, /status: submitForReview \? \(isSupervisor \? "approved" : "submitted"\) : "draft"/);
   assert.match(teacherSource, /reviewed_by: submitForReview && isSupervisor \? profileId : null/);
   assert.match(teacherSource, /disabled=\{(?:saving \|\| )?selectedClassSlots\.length === 0 \|\| builderStatus === "submitted" \|\| builderStatus === "approved"\}/);
