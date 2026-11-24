@@ -1,12 +1,10 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useEffect, useMemo, useState } from "react";
-import { getSupabasePublicClient } from "../lib/supabase/client";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { AUTO_REFRESH_MIN_INTERVAL, fetchPublishedPlans, peekPublishedPlans, type PublishedPlan } from "../lib/parent-plan-data";
 import { formatAcademicWeekRange } from "../lib/format-academic-week";
 
-type PublishedPlan = { grade: number; section: string; weekNumber: number; weekLabel: string; startsOn: string; endsOn: string };
-const one = <T,>(value: T | T[] | null) => Array.isArray(value) ? value[0] ?? null : value;
 
 export default function HomePlanFinder() {
   const [grade, setGrade] = useState("1");
@@ -22,48 +20,51 @@ export default function HomePlanFinder() {
     return () => window.clearTimeout(initialization);
   }, []);
 
-  const refreshPlans = useCallback(() => setRefreshVersion((current) => current + 1), []);
-
-  useEffect(() => {
-    const refreshWhenVisible = () => {
-      if (document.visibilityState === "visible") refreshPlans();
-    };
-    window.addEventListener("focus", refreshPlans);
-    document.addEventListener("visibilitychange", refreshWhenVisible);
-    return () => {
-      window.removeEventListener("focus", refreshPlans);
-      document.removeEventListener("visibilitychange", refreshWhenVisible);
-    };
+  const lastRefreshRef = useRef(0);
+  // Retry button: always refreshes. Returning to the tab: at most once every 30 seconds.
+  const refreshPlans = useCallback(() => {
+    lastRefreshRef.current = Date.now();
+    setRefreshVersion((current) => current + 1);
+  }, []);
+  const refreshInBackground = useCallback(() => {
+    if (Date.now() - lastRefreshRef.current < AUTO_REFRESH_MIN_INTERVAL) return;
+    refreshPlans();
   }, [refreshPlans]);
 
   useEffect(() => {
+    const refreshWhenVisible = () => {
+      if (document.visibilityState === "visible") refreshInBackground();
+    };
+    window.addEventListener("focus", refreshInBackground);
+    document.addEventListener("visibilitychange", refreshWhenVisible);
+    return () => {
+      window.removeEventListener("focus", refreshInBackground);
+      document.removeEventListener("visibilitychange", refreshWhenVisible);
+    };
+  }, [refreshInBackground]);
+
+  useEffect(() => {
+    // Only the selected class is fetched; a repeat visit paints from the cache and then revalidates.
+    const gradeNumber = Number(grade);
     let cancelled = false;
-    const loadPublishedPlans = async () => {
-      setLoadingPlans(true);
+    const loadPlans = () => {
+      const cached = peekPublishedPlans(gradeNumber, section);
       setLoadError("");
-      try {
-        const { data, error } = await getSupabasePublicClient().from("weekly_plans")
-          .select("school_classes(grade, section), academic_weeks!inner(week_number, label, starts_on, ends_on, parent_portal_visible)")
-          .eq("status", "published")
-          .eq("academic_weeks.parent_portal_visible", true);
-        if (error) throw error;
-        if (cancelled) return;
-        setPublishedPlans(((data ?? []) as unknown as Record<string, unknown>[]).map((item) => {
-          const schoolClass = one(item.school_classes as { grade: number; section: string } | { grade: number; section: string }[] | null);
-          const academicWeek = one(item.academic_weeks as { week_number: number; label: string; starts_on: string; ends_on: string; parent_portal_visible: boolean } | { week_number: number; label: string; starts_on: string; ends_on: string; parent_portal_visible: boolean }[] | null);
-          return schoolClass && academicWeek ? { grade: schoolClass.grade, section: schoolClass.section, weekNumber: academicWeek.week_number, weekLabel: academicWeek.label, startsOn: academicWeek.starts_on, endsOn: academicWeek.ends_on } : null;
-        }).filter((plan): plan is PublishedPlan => plan !== null));
-      } catch (error) {
-        if (cancelled) return;
+      if (cached) { setPublishedPlans(cached); setLoadingPlans(false); }
+      else { setPublishedPlans([]); setLoadingPlans(true); }
+      fetchPublishedPlans(gradeNumber, section).then((plans) => {
+        if (!cancelled) setPublishedPlans(plans);
+      }).catch((error) => {
+        if (cancelled || cached) return;
         setPublishedPlans([]);
         setLoadError(error instanceof Error ? error.message : "Published plans could not be loaded.");
-      } finally {
+      }).finally(() => {
         if (!cancelled) setLoadingPlans(false);
-      }
+      });
     };
-    void loadPublishedPlans();
+    loadPlans();
     return () => { cancelled = true; };
-  }, [refreshVersion]);
+  }, [grade, section, refreshVersion]);
 
   const availableWeeks = useMemo(() => publishedPlans.filter((plan) => plan.grade === Number(grade) && plan.section === section).sort((a, b) => b.weekNumber - a.weekNumber), [grade, publishedPlans, section]);
   const latestPlan = availableWeeks[0];

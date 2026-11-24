@@ -30,7 +30,7 @@ export default function ParentSpecialExtras({ weekId, classId, startsOn, refresh
   useEffect(() => {
     let cancelled = false;
     const load = async () => {
-      setAnnouncements([]); setQuizzes([]); setError(false);
+      setError(false);
       const supabase = getSupabasePublicClient();
       const [announcementResult, quizResult] = await Promise.all([
         supabase.from("weekly_plan_announcements").select("id, day_of_week, title, body")

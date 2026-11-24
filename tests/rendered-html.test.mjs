@@ -2,6 +2,16 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
 
+// The parent pages keep their Supabase reads in lib/parent-plan-data.ts. These checks
+// guard the page together with that module, so no published-only / anonymous-client /
+// visibility rule can be dropped by moving code between the two.
+const readParentDataSource = () => readFile(new URL("../lib/parent-plan-data.ts", import.meta.url), "utf8");
+const readParentPlanSources = async () => `${await readFile(new URL("../app/weekly-plan/page.tsx", import.meta.url), "utf8")}
+${await readParentDataSource()}`;
+const readFinderSources = async () => `${await readFile(new URL("../app/home-plan-finder.tsx", import.meta.url), "utf8")}
+${await readParentDataSource()}`;
+
+
 const outputRoot = new URL("../out/", import.meta.url);
 
 test("renders the parent-facing homepage", async () => {
@@ -25,7 +35,7 @@ test("teacher editor never hydrates or overwrites another teacher's displaced le
 });
 
 test("renders published timetable lessons in merged school-day groups", async () => {
-  const source = await readFile(new URL("../app/weekly-plan/page.tsx", import.meta.url), "utf8");
+  const source = await readParentPlanSources();
 
   assert.match(source, /const dayNames = \["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday"\]/);
   for (const day of ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday"]) {
@@ -38,9 +48,9 @@ test("renders published timetable lessons in merged school-day groups", async ()
 });
 
 test("shows real academic-week dates and keeps long parent-plan text readable", async () => {
-  const parentSource = await readFile(new URL("../app/weekly-plan/page.tsx", import.meta.url), "utf8");
+  const parentSource = await readParentPlanSources();
   const teacherSource = await readFile(new URL("../app/teachers/page.tsx", import.meta.url), "utf8");
-  const finderSource = await readFile(new URL("../app/home-plan-finder.tsx", import.meta.url), "utf8");
+  const finderSource = await readFinderSources();
   const styles = await readFile(new URL("../app/globals.css", import.meta.url), "utf8");
 
   assert.match(parentSource, /formatAcademicWeekRange/);
@@ -75,8 +85,8 @@ test("uses the supplied full-colour school logo across the platform", async () =
 test("gives Super Admin independent teacher-entry and parent-visibility controls per week", async () => {
   const superAdminSource = await readFile(new URL("../app/super-admin/page.tsx", import.meta.url), "utf8");
   const teacherSource = await readFile(new URL("../app/teachers/page.tsx", import.meta.url), "utf8");
-  const parentSource = await readFile(new URL("../app/weekly-plan/page.tsx", import.meta.url), "utf8");
-  const finderSource = await readFile(new URL("../app/home-plan-finder.tsx", import.meta.url), "utf8");
+  const parentSource = await readParentPlanSources();
+  const finderSource = await readFinderSources();
   const migration = await readFile(new URL("../supabase/migrations/20260921002000_add_academic_week_visibility_controls.sql", import.meta.url), "utf8");
 
   assert.match(superAdminSource, /Week Visibility Control/);
@@ -96,8 +106,8 @@ test("gives Super Admin independent teacher-entry and parent-visibility controls
 
 test("keeps parent-plan reads anonymous and refreshes stale public data", async () => {
   const clientSource = await readFile(new URL("../lib/supabase/client.ts", import.meta.url), "utf8");
-  const parentSource = await readFile(new URL("../app/weekly-plan/page.tsx", import.meta.url), "utf8");
-  const finderSource = await readFile(new URL("../app/home-plan-finder.tsx", import.meta.url), "utf8");
+  const parentSource = await readParentPlanSources();
+  const finderSource = await readFinderSources();
   const superAdminSource = await readFile(new URL("../app/super-admin/page.tsx", import.meta.url), "utf8");
   const publicRlsMigration = await readFile(new URL("../supabase/migrations/20260922094500_fix_anonymous_parent_plan_content_rls.sql", import.meta.url), "utf8");
 
@@ -168,7 +178,7 @@ test("connects the teacher workspace to approved Supabase data", async () => {
 
 test("replaces family notes with English-only dictation words above the parent plan", async () => {
   const teacherSource = await readFile(new URL("../app/teachers/page.tsx", import.meta.url), "utf8");
-  const parentSource = await readFile(new URL("../app/weekly-plan/page.tsx", import.meta.url), "utf8");
+  const parentSource = await readParentPlanSources();
 
   assert.match(teacherSource, /departmentName === "English Department"/);
   assert.match(teacherSource, /English Dictation Words/);
@@ -182,10 +192,7 @@ test("replaces family notes with English-only dictation words above the parent p
 });
 
 test("adds fixed Quran, Swimming and PE rows only to published parent plans", async () => {
-  const source = await readFile(
-    new URL("../app/weekly-plan/page.tsx", import.meta.url),
-    "utf8",
-  );
+  const source = await readParentPlanSources();
 
   assert.match(source, /quran: \{ course: "Quran", classwork: "المدرسة القرآنية - حفظ كتاب الله" \}/);
   assert.match(source, /swimming: \{ course: "Swimming", classwork: "School swimming pool" \}/);
@@ -439,7 +446,7 @@ test("keeps weekly-plan creation responsive while data is loading", async () => 
 
 test("publishes approved partial class plans without exposing missing teachers' drafts", async () => {
   const teacherSource = await readFile(new URL("../app/teachers/page.tsx", import.meta.url), "utf8");
-  const parentSource = await readFile(new URL("../app/weekly-plan/page.tsx", import.meta.url), "utf8");
+  const parentSource = await readParentPlanSources();
   const publishingSql = await readFile(new URL("../supabase/migrations/20260920225647_publish_approved_partial_class_plans.sql", import.meta.url), "utf8");
 
   assert.match(teacherSource, /performSelectedReview/);
@@ -844,7 +851,7 @@ test("warns before sending missing Classwork and keeps the report design while r
 test("scopes Mohamed Farid announcements and quizzes and puts public extras above the timetable", async () => {
   const admin = await readFile(new URL("../app/super-admin/page.tsx", import.meta.url), "utf8");
   const teacher = await readFile(new URL("../app/teachers/page.tsx", import.meta.url), "utf8");
-  const parent = await readFile(new URL("../app/weekly-plan/page.tsx", import.meta.url), "utf8");
+  const parent = await readParentPlanSources();
   const quizzes = await readFile(new URL("../app/teachers/farid-quizzes-panel.tsx", import.meta.url), "utf8");
   const migration = await readFile(new URL("../supabase/migrations/20261001150000_farid_announcements_and_quizzes.sql", import.meta.url), "utf8");
 
