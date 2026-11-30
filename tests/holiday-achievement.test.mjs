@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import ts from 'typescript';
-import {isOctoberExam} from '../lib/october-exam.ts';
+import {isSchoolExam} from '../lib/october-exam.ts';
 import {gradeEightHistoricalCounterpart} from '../lib/grade-eight-timetable.ts';
 import {classApprovalState} from '../lib/school-publication.ts';
 import {missingTeacherLessons} from '../lib/weekly-gap-report.ts';
@@ -28,7 +28,7 @@ function fixture(week_number=8,writeSunday=false){
   const weeklyPlans=classes.map(c=>({id:'plan-'+c.id,classId:c.id,weekId,status:'draft',manualPublicationOverride:false}));
   const planSubmissions=[...new Map(effectiveTimetableRequirements.map(r=>[r.classId+r.teacherId,{weeklyPlanId:'plan-'+r.classId,teacherId:r.teacherId,subjectId:r.subjectId,subjectName:r.subjectName,status:'approved',updatedAt:'2026-10-20T12:00:00Z',submittedAt:'2026-10-20T12:00:00Z',reviewedAt:'2026-10-20T12:00:00Z'}])).values()];
   const planEntrySummaries=effectiveTimetableRequirements.map(r=>({...r,weeklyPlanId:'plan-'+r.classId,hasContent:r.dayOfWeek!==0||writeSunday,hasClasswork:r.dayOfWeek!==0||writeSunday}));
-  const bindings={isOctoberExam,gradeEightHistoricalCounterpart,classApprovalState,accounts,classes,effectiveTimetableRequirements,weeklyPlans,planSubmissions,planEntrySummaries,schoolHolidays:[{week_id:'week8',day_of_week:0,title:'Long Weekend'}],selectedPlanWeekId:weekId,teacherPublicationOverrides:[],supervisorLinks:[]};
+  const bindings={isSchoolExam,gradeEightHistoricalCounterpart,classApprovalState,accounts,classes,effectiveTimetableRequirements,weeklyPlans,planSubmissions,planEntrySummaries,schoolHolidays:[{week_id:'week8',day_of_week:0,title:'Long Weekend'}],selectedPlanWeekId:weekId,teacherPublicationOverrides:[],supervisorLinks:[]};
   const weeklyClassCoverage=memo('weeklyClassCoverage',bindings);
   const planTrackingRows=memo('planTrackingRows',bindings);
   const teachers=evaluate(reportCode,{...bindings,weeklyClassCoverage,planTrackingRows});

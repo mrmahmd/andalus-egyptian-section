@@ -6,7 +6,7 @@ import ts from 'typescript';
 import React from 'react';
 import {renderToStaticMarkup} from 'react-dom/server';
 import {editorTimetableAvailability,editorTimetableCopy} from '../lib/editor-timetable-availability.ts';
-import {isOctoberExam} from '../lib/october-exam.ts';
+import {isSchoolExam} from '../lib/october-exam.ts';
 import {gradeEightHistoricalCounterpart} from '../lib/grade-eight-timetable.ts';
 import {editorLessonProgress} from '../lib/weekly-editor-tools.ts';
 
@@ -15,7 +15,7 @@ const file=ts.createSourceFile('page.tsx',source,ts.ScriptTarget.Latest,true,ts.
 const fn=file.statements.find(n=>ts.isFunctionDeclaration(n)&&n.name?.text==='assignedPlanSlotsForWeek');
 assert.ok(fn);
 const code=ts.transpileModule(fn.getText(file),{compilerOptions:{module:ts.ModuleKind.None,target:ts.ScriptTarget.ES2022}}).outputText;
-const assigned=new Function('isOctoberExam','gradeEightHistoricalCounterpart',code+';return assignedPlanSlotsForWeek;')(isOctoberExam,gradeEightHistoricalCounterpart);
+const assigned=new Function('isSchoolExam','gradeEightHistoricalCounterpart',code+';return assignedPlanSlotsForWeek;')(isSchoolExam,gradeEightHistoricalCounterpart);
 const slot=(id,day,overrides={})=>({id,class_id:'5B',subject_id:'art',teacher_id:'teacher',day_of_week:day,period_number:7,requires_weekly_plan_submission:true,...overrides});
 const assignments=[{classId:'5B',subjectId:'art',grade:5,section:'B'}];
 const holidays=[{week_id:'week8',day_of_week:0,title:'Long Weekend'}];
@@ -23,7 +23,7 @@ function state(slots,week,schoolHolidays=holidays,teacher='teacher',classAssignm
   const active=assigned(slots,classAssignments,teacher,'5B',week,schoolHolidays);
   const scheduled=assigned(slots,classAssignments,teacher,'5B',week,schoolHolidays,true);
   const grade=classAssignments.find(a=>a.classId==='5B')?.grade;
-  return {active,scheduled,availability:editorTimetableAvailability(scheduled.map(s=>({holiday:schoolHolidays.some(h=>h.week_id===week.id&&h.day_of_week===s.day_of_week),exam:isOctoberExam(week.week_number,s.period_number,s.day_of_week,grade)})),active.length)};
+  return {active,scheduled,availability:editorTimetableAvailability(scheduled.map(s=>({holiday:schoolHolidays.some(h=>h.week_id===week.id&&h.day_of_week===s.day_of_week),exam:isSchoolExam(week.week_number,s.period_number,s.day_of_week,grade)})),active.length)};
 }
 
 test('Ali Badir Grade 5B Week 8: Sunday period 7 is linked but exempt for the holiday, never writable or missing',()=>{

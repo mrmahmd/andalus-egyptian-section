@@ -23,7 +23,7 @@ test('layout is derived from the effective loaded profile and is applied only to
   assert.match(source,/verifyTeacherWeekAccess\(selectedWeek.id\)/);
   assert.match(source,/copyLessonDraft\(writableCopySlots, slotDrafts/);
   assert.match(source,/disabled=\{weeklyBuilderReadOnly\}/);
-  assert.match(source,/isOctoberExam\(selectedWeek\?\.week_number, 3, index, selectedClass\?\.grade\)/);
+  assert.match(source,/isSchoolExam\(selectedWeek\?\.week_number, 3, index, selectedClass\?\.grade\)/);
 });
 test('every horizontal layout CSS selector is editor-scoped; desktop lesson fields align side-by-side and mobile stays readable',async()=>{
   const css=await readFile(new URL('../app/teachers/horizontal-editor.css',import.meta.url),'utf8');

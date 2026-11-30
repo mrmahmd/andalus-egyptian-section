@@ -1,7 +1,7 @@
 "use client";
 import { gradeEightHistoricalCounterpart } from "../../lib/grade-eight-timetable";
 import { isUmrahTripDay } from "../../lib/umrah-trip";
-import { isOctoberExam } from "../../lib/october-exam";
+import { isSchoolExam } from "../../lib/october-exam";
 
 import Link from "next/link";
 import { readDashboardPages } from "../../lib/dashboard-loading";
@@ -750,7 +750,7 @@ export default function SuperAdminPage() {
   const effectiveTimetableRequirements = useMemo(() => {
     const weekRequirements = timetableRequirements.filter((requirement) => {
       const grade = classes.find((item) => item.id === requirement.classId)?.grade;
-      return !isOctoberExam(selectedPlanWeek?.week_number, requirement.periodNumber, requirement.dayOfWeek, grade)
+      return !isSchoolExam(selectedPlanWeek?.week_number, requirement.periodNumber, requirement.dayOfWeek, grade)
         && !isUmrahTripDay(selectedPlanWeek?.starts_on, grade, requirement.dayOfWeek);
     }).map((requirement) => {
       const schoolClass = classes.find((candidate) => candidate.id === requirement.classId);

@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState, type ReactNode } from "react";
-import { isOctoberExam } from "../../lib/october-exam";
+import { isSchoolExam } from "../../lib/october-exam";
 import { parentPlanTextScript, parentReaderDays, readParentReaderSize, rememberParentReaderSize, selectedReaderDay, type ParentReaderSize } from "../../lib/parent-plan-reader";
 import "./parent-plan-reader.css";
 import { PlanHolidayLabel } from "./plan-holiday";
@@ -37,8 +37,8 @@ export default function ParentPlanReader({ days, grade, weekNumber, arabic, chil
         <h3>{item.day}</h3>
         {item.holiday ? <div className="parent-holiday-card" aria-label={item.holiday.arabicTitle ? `${item.day} — ${item.holiday.title}` : `${item.day} school holiday`}><PlanHolidayLabel {...item.holiday} /></div> : <>
         {item.lessons.map((lesson) => {
-          const exam = isOctoberExam(weekNumber, lesson.period_number, lesson.day_of_week, grade);
-          return <article className={`parent-reader-lesson ${exam ? "is-exam" : lesson.classwork === "Plan not published" ? "is-unpublished" : ""}`} key={`${item.day}-${lesson.period_number}`}>
+          const exam = isSchoolExam(weekNumber, lesson.period_number, lesson.day_of_week, grade);
+          return <article className={`parent-reader-lesson ${exam ? (weekNumber === 13 ? "is-exam is-november-exam" : "is-exam") : lesson.classwork === "Plan not published" ? "is-unpublished" : ""}`} key={`${item.day}-${lesson.period_number}`}>
             <header><strong>{lesson.course}</strong></header>
             <div className="reader-field reader-classwork"><h4>Classwork</h4><p data-plan-script={parentPlanTextScript(lesson.classwork)}>{lesson.classwork || "—"}</p></div>
             <div className="reader-field reader-homework"><h4>Homework</h4><p data-plan-script={parentPlanTextScript(lesson.homework)}>{lesson.homework || "—"}</p></div>

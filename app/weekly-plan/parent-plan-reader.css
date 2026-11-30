@@ -82,3 +82,16 @@
 @media print {
   .parent-plan-reader .parent-reader-controls, .parent-plan-reader .parent-reader-cards { display:none!important; }
 }
+
+/* November Exam: a distinct on-screen badge. Print is unaffected (reader controls/cards are hidden in print,
+   and the table cell keeps the approved .october-exam-cell print colours). */
+@media screen {
+  .plan-page .plan-paper .parent-plan-reader .weekly-table td.november-exam-cell { font-family:"Outfit","Plus Jakarta Sans",sans-serif!important; font-size:max(var(--reader-table-text-size),17px)!important; font-weight:800; letter-spacing:.16em; text-transform:uppercase; color:#0c356a; background:linear-gradient(120deg,#eaf3fd 0%,#f5eefb 55%,#fdeef5 100%); box-shadow:inset 4px 0 0 #b31b78; }
+  .plan-page .plan-paper .parent-plan-reader .weekly-table td.november-exam-cell::before,
+  .plan-page .plan-paper .parent-plan-reader .weekly-table td.november-exam-cell::after { content:"✦"; display:inline-block; margin-inline:.55em; letter-spacing:0; color:#b31b78; }
+  .parent-reader-lesson.is-november-exam { border-inline-start-color:#b31b78; }
+  .parent-reader-lesson.is-november-exam .reader-classwork { background:linear-gradient(120deg,#eaf3fd 0%,#f5eefb 55%,#fdeef5 100%); }
+  .plan-page .plan-paper .parent-plan-reader .parent-reader-lesson.is-november-exam .reader-classwork p { font-family:"Outfit","Plus Jakarta Sans",sans-serif!important; letter-spacing:.16em; text-transform:uppercase; color:#0c356a; }
+  .parent-reader-lesson.is-november-exam .reader-classwork p::before,
+  .parent-reader-lesson.is-november-exam .reader-classwork p::after { content:"✦"; margin-inline:.5em; letter-spacing:0; color:#b31b78; }
+}
