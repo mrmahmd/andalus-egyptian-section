@@ -13,7 +13,7 @@ export function readSchoolDashboardDirectory(supabase: SupabaseClient) {
     supabase.from("school_classes").select("id, grade, section").eq("is_active", true).order("grade").order("section"),
     supabase.from("weekly_plan_access_control").select("is_open").eq("id", 1).maybeSingle(),
     supabase.from("weekly_plan_teacher_access").select("teacher_id, is_open"),
-    supabase.from("timetable_slots").select("class_id, teacher_id, subject_id, day_of_week, period_number, requires_weekly_plan_submission, subjects(name_en)").eq("requires_weekly_plan_submission", true),
+    supabase.from("timetable_slots").select("class_id, teacher_id, subject_id, day_of_week, period_number, requires_weekly_plan_submission, subjects(name_en, code)").eq("requires_weekly_plan_submission", true),
     supabase.from("supervisor_staff_links").select("supervisor_staff_id, teacher_staff_id"),
   ] as const);
 }

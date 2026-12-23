@@ -8,6 +8,7 @@ import { getClassTeacherName } from "../../lib/class-teachers";
 import ParentSpecialExtras from "./parent-special-extras";
 import PlanPaperHeader from "./plan-paper-header";
 import { gradeEightHistoricalCounterpart } from "../../lib/grade-eight-timetable";
+import { isRevisionWeek, revisionWeekSlots } from "../../lib/revision-week";
 import { isSchoolExam, schoolExamCellClass, schoolExamText } from "../../lib/october-exam";
 import ParentPlanReader from "./parent-plan-reader";
 import { PlanHolidayRow } from "./plan-holiday";
@@ -63,7 +64,10 @@ function buildPlanView(selectedPlan: PublishedPlan, bundle: PlanBundle): PlanVie
   const entries = (data?.plan_entries ?? []) as unknown as PublishedEntry[];
   const holidayRows = (bundle.holidays ?? []) as LiveHoliday[];
   const publishedEntryByPeriod = new Map(entries.map((entry) => [`${entry.day_of_week}-${entry.period_number}`, entry]));
-  const parentSlots = (bundle.timetable ?? []) as unknown as ParentTimetableSlot[];
+  const regularSlots = (bundle.timetable ?? []) as unknown as ParentTimetableSlot[];
+  const parentSlots = isRevisionWeek(selectedPlan.startsOn)
+    ? revisionWeekSlots(regularSlots, selectedPlan.grade, selectedPlan.section, (slot) => one(slot.subjects)?.code, (position, lesson) => ({ ...lesson, day_of_week: position.day_of_week, period_number: position.period_number }))
+    : regularSlots;
   const lessonRows = parentSlots.flatMap((slot) => {
     if (isSchoolExam(selectedPlan.weekNumber, slot.period_number, slot.day_of_week, selectedPlan.grade)) return [{ day_of_week: slot.day_of_week, period_number: slot.period_number, course: "Examination", classwork: schoolExamText(selectedPlan.weekNumber), homework: "—", notes: "—" }];
     const previousPosition = gradeEightHistoricalCounterpart(selectedPlan.grade, selectedPlan.section, selectedPlan.weekNumber, slot.day_of_week, slot.period_number);

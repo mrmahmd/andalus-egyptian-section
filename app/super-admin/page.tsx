@@ -1,5 +1,6 @@
 "use client";
 import { gradeEightHistoricalCounterpart } from "../../lib/grade-eight-timetable";
+import { isRevisionWeek, revisionLessonsForClass } from "../../lib/revision-week";
 import { isUmrahTripDay } from "../../lib/umrah-trip";
 import { isSchoolExam } from "../../lib/october-exam";
 
@@ -78,6 +79,7 @@ type TimetableRequirement = {
   teacherId: string;
   department: string;
   subjectId: string;
+  subjectCode: string;
   subjectName: string;
   dayOfWeek: number;
   periodNumber: number;
@@ -479,8 +481,8 @@ export default function SuperAdminPage() {
       setTimetableRequirements((timetableResult.data ?? []).flatMap((slot) => {
         const teacherId = slot.teacher_id ? String(slot.teacher_id) : "";
         const account = activeAccountsByUser.get(teacherId);
-        const subject = singleRelation(slot.subjects as { name_en: string } | { name_en: string }[] | null);
-        return teacherId && account ? [{ classId: String(slot.class_id), teacherId, department: account.department, subjectId: String(slot.subject_id), subjectName: subject?.name_en ?? "Subject", dayOfWeek: Number(slot.day_of_week), periodNumber: Number(slot.period_number) }] : [];
+        const subject = singleRelation(slot.subjects as { name_en: string; code: string } | { name_en: string; code: string }[] | null);
+        return teacherId && account ? [{ classId: String(slot.class_id), teacherId, department: account.department, subjectId: String(slot.subject_id), subjectCode: subject?.code ?? "", subjectName: subject?.name_en ?? "Subject", dayOfWeek: Number(slot.day_of_week), periodNumber: Number(slot.period_number) }] : [];
       }));
       setPlanSubmissions(submissionRows.map((submission) => ({
         id: String(submission.id),
@@ -748,6 +750,13 @@ export default function SuperAdminPage() {
     ? loading ? "جارٍ تحميل الأسبوع…" : "تعذر التحقق من بيانات الأسبوع."
     : loading ? "Loading this week…" : "This week's data could not be verified.";
   const effectiveTimetableRequirements = useMemo(() => {
+    if (isRevisionWeek(selectedPlanWeek?.starts_on)) {
+      return classes.flatMap((schoolClass) => revisionLessonsForClass(schoolClass.grade, schoolClass.section).flatMap(({ day, period, code }) => {
+        // Quran has no requirement, exactly as in the regular timetable.
+        const regular = timetableRequirements.find((requirement) => requirement.classId === schoolClass.id && requirement.subjectCode === code);
+        return regular ? [{ ...regular, dayOfWeek: day, periodNumber: period }] : [];
+      }));
+    }
     const weekRequirements = timetableRequirements.filter((requirement) => {
       const grade = classes.find((item) => item.id === requirement.classId)?.grade;
       return !isSchoolExam(selectedPlanWeek?.week_number, requirement.periodNumber, requirement.dayOfWeek, grade)

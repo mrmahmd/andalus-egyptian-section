@@ -9,6 +9,9 @@ import { getSupabaseBrowserClient } from "../../lib/supabase/client";
 import { delegatedStaffId, getStaffWorkspaceClient } from "../../lib/supabase/staff-workspace";
 import { formatAcademicWeekRange } from "../../lib/format-academic-week";
 import { gradeEightHistoricalCounterpart } from "../../lib/grade-eight-timetable";
+import { isRevisionWeek, revisionPeriodTime, revisionWeekSlots } from "../../lib/revision-week";
+import RevisionWeekNotice from "./revision-week-notice";
+import "./revision-week.css";
 import { isUmrahTripDay, umrahTrip } from "../../lib/umrah-trip";
 import { PlanHolidayLabel, PlanHolidayRow } from "../weekly-plan/plan-holiday";
 import { isSchoolExam, schoolExamArabicText, schoolExamCellClass, schoolExamText } from "../../lib/october-exam";
@@ -112,6 +115,7 @@ type TimetableSlot = {
   day_of_week: number;
   period_number: number;
   requires_weekly_plan_submission: boolean;
+  subject_code?: string;
 };
 
 type PersonalTimetableSlot = TimetableSlot & { className: string; subject: string };
@@ -119,7 +123,11 @@ type PersonalTimetableSlot = TimetableSlot & { className: string; subject: strin
 function assignedPlanSlotsForWeek(slots: TimetableSlot[], teacherAssignments: Assignment[], teacherId: string, classId: string, week: Pick<AcademicWeek, "id" | "week_number" | "starts_on"> | undefined, holidays: SchoolHoliday[], includeExcludedForNotice = false) {
   const classAssignments = teacherAssignments.filter((assignment) => assignment.classId === classId);
   const schoolClass = classAssignments[0];
-  const classSlots = slots.filter((slot) => slot.class_id === classId);
+  const regularClassSlots = slots.filter((slot) => slot.class_id === classId);
+  // The revision week replaces the regular lessons; slot ids stay those of the regular day and period.
+  const classSlots = (isRevisionWeek(week?.starts_on)
+    ? revisionWeekSlots(regularClassSlots, schoolClass?.grade ?? 0, schoolClass?.section ?? "", (slot) => slot.subject_code, (position, lesson) => ({ ...position, subject_id: lesson.subject_id, subject_code: lesson.subject_code, teacher_id: lesson.teacher_id, requires_weekly_plan_submission: lesson.requires_weekly_plan_submission }))
+    : regularClassSlots).filter((slot) => slot.requires_weekly_plan_submission);
   const sundayPeriodSix = classSlots.find((slot) => slot.day_of_week === 0 && slot.period_number === 6);
   const tuesdayPeriodOne = classSlots.find((slot) => slot.day_of_week === 2 && slot.period_number === 1);
   const preservePreWeekFive5B = schoolClass?.grade === 5 && schoolClass.section === "B" && (week?.week_number ?? 5) < 5 && sundayPeriodSix && tuesdayPeriodOne;
@@ -298,6 +306,7 @@ export default function TeachersDashboardPage() {
   const [schoolHolidays, setSchoolHolidays] = useState<SchoolHoliday[]>([]);
   const [timetableSlots, setTimetableSlots] = useState<TimetableSlot[]>([]);
   const [personalTimetable, setPersonalTimetable] = useState<PersonalTimetableSlot[]>([]);
+  const [timetableView, setTimetableView] = useState<"regular" | "revision" | null>(null);
   const [dashboardWeekId, setDashboardWeekId] = useState("");
   const workspaceWeek = useRef({ staffId: "", weekId: "" });
   const dashboardRequest = useRef(0);
@@ -549,7 +558,7 @@ export default function TeachersDashboardPage() {
       const [assignmentsResult, weeksResult, slotsResult, entriesResult, mySubmissionsResult, reviewsResult, departmentTeachersResult, classesResult, subjectsResult, accessResult, teacherAccessResult, holidaysResult, personalTimetableResult] = await Promise.all([
         supabase.from("teacher_assignments").select("id, class_id, subject_id, school_classes(grade, section), subjects(name_en, include_in_weekly_plan)").eq("teacher_id", targetUserId),
         weeksPromise,
-        supabase.from("timetable_slots").select("id, class_id, subject_id, teacher_id, day_of_week, period_number, requires_weekly_plan_submission").eq("requires_weekly_plan_submission", true).order("day_of_week").order("period_number"),
+        supabase.from("timetable_slots").select("id, class_id, subject_id, teacher_id, day_of_week, period_number, requires_weekly_plan_submission, subjects(code)").order("day_of_week").order("period_number"),
         ownEntriesPromise.then(data => ({ data, error: null })),
         ownSubmissionsPromise.then(data => ({ data, error: null })),
         supervisorReviewsPromise,
@@ -566,7 +575,11 @@ export default function TeachersDashboardPage() {
       const firstError = [assignmentsResult.error, weeksResult.error, slotsResult.error, entriesResult.error, mySubmissionsResult.error, reviewsResult.error, classesResult.error, subjectsResult.error, holidaysResult.error, accessResult.error, teacherAccessResult.error].find(Boolean);
       if (firstError) throw firstError;
 
-      const requiredSlotRows = (slotsResult.data ?? []) as TimetableSlot[];
+      // All slots are kept: the revision week can place a lesson where the regular timetable has Quran, PE or Swimming.
+      const allSlotRows: TimetableSlot[] = (slotsResult.data ?? []).map(({ subjects: relatedSubject, ...slot }) => ({
+        ...slot, subject_code: one(relatedSubject as { code: string } | { code: string }[] | null)?.code,
+      }));
+      const requiredSlotRows = allSlotRows.filter((slot) => slot.requires_weekly_plan_submission);
       const personalSlotRows: PersonalTimetableSlot[] = (personalTimetableResult.data ?? []).map((slot) => {
         const schoolClass = one(slot.school_classes as { grade: number; section: string } | { grade: number; section: string }[] | null);
         const subject = one(slot.subjects as { name_en: string } | { name_en: string }[] | null);
@@ -662,7 +675,7 @@ export default function TeachersDashboardPage() {
       setAssignments(realAssignments);
       setAcademicWeeks(weeks);
       setSchoolHolidays((holidaysResult.data ?? []) as SchoolHoliday[]);
-      setTimetableSlots(requiredSlotRows);
+      setTimetableSlots(allSlotRows);
       setPersonalTimetable(personalSlotRows);
       setEntries(realEntries);
       setMySubmissions(realMySubmissions);
@@ -803,7 +816,7 @@ export default function TeachersDashboardPage() {
       holiday: isUmrahTripDay(slotWeek?.starts_on, selectedClass?.grade, slot.day_of_week)
         || schoolHolidays.some((holiday) => holiday.week_id === slotWeek?.id && holiday.day_of_week === slot.day_of_week),
       exam: isSchoolExam(slotWeek?.week_number, slot.period_number, slot.day_of_week, selectedClass?.grade),
-    })), selectedClassSlots.length,
+    })), selectedClassSlots.length, isRevisionWeek(slotWeek?.starts_on),
   ), [timetableSlots, assignments, profileId, selectedClassId, slotWeek, schoolHolidays, selectedClass?.grade, selectedClassSlots]);
   const editorTimetableText = editorTimetableCopy(editorTimetableState, dashboardArabic, selectedClassSlots.length);
   const editableClassSlots = useMemo(() => selectedClassSlots.filter((slot) => !holidayForDay(slot.day_of_week)), [selectedClassSlots, selectedWeekId, schoolHolidays]);
@@ -1007,24 +1020,27 @@ export default function TeachersDashboardPage() {
     if (!selectedClass || !selectedWeek) return;
     try {
       const { data, error } = await getStaffWorkspaceClient().from("timetable_slots")
-        .select("id, class_id, subject_id, day_of_week, period_number, subjects(parent_plan_name, name_en)")
+        .select("id, class_id, subject_id, day_of_week, period_number, requires_weekly_plan_submission, subjects(code, parent_plan_name, name_en)")
         .eq("class_id", selectedClassId)
-        .eq("requires_weekly_plan_submission", true)
         .order("day_of_week", { ascending: true })
         .order("period_number", { ascending: true });
       if (error) throw error;
-      const slots = (data ?? []).map((row) => {
-        const related = one((row as { subjects?: { parent_plan_name?: string; name_en?: string } | { parent_plan_name?: string; name_en?: string }[] | null }).subjects);
+      const regularSlots = (data ?? []).map((row) => {
+        const related = one((row as { subjects?: { code?: string; parent_plan_name?: string; name_en?: string } | { code?: string; parent_plan_name?: string; name_en?: string }[] | null }).subjects);
         return {
           id: String(row.id),
           class_id: String(row.class_id),
           subject_id: String(row.subject_id),
           day_of_week: Number(row.day_of_week),
           period_number: Number(row.period_number),
-          requires_weekly_plan_submission: true,
+          requires_weekly_plan_submission: Boolean(row.requires_weekly_plan_submission),
+          subject_code: related?.code,
           subject: related?.parent_plan_name || related?.name_en || "Subject",
         };
       });
+      const slots = (isRevisionWeek(selectedWeek.starts_on)
+        ? revisionWeekSlots(regularSlots, selectedClass.grade, selectedClass.section, (slot) => slot.subject_code, (position, lesson) => ({ ...lesson, id: position.id, day_of_week: position.day_of_week, period_number: position.period_number }))
+        : regularSlots).filter((slot) => slot.requires_weekly_plan_submission);
       setParentPreviewSlots(slots.map((slot) => {
         const previousPosition = gradeEightHistoricalCounterpart(selectedClass.grade, selectedClass.section, selectedWeek.week_number, slot.day_of_week, slot.period_number);
         const previous = previousPosition && slots.find((candidate) => candidate.day_of_week === previousPosition[0] && candidate.period_number === previousPosition[1]);
@@ -1850,7 +1866,18 @@ export default function TeachersDashboardPage() {
   });
   const pendingTeacherCount = new Set(missingTeacherClassPlans.map((item) => item.teacherId)).size;
   const todayDayIndex = dayNames.indexOf(new Intl.DateTimeFormat("en-US", { weekday: "long", timeZone: "Africa/Cairo" }).format(new Date()));
-  const todayLessons = personalTimetable.filter((slot) => slot.day_of_week === todayDayIndex);
+  const todayDate = new Intl.DateTimeFormat("en-CA", { timeZone: "Africa/Cairo" }).format(new Date());
+  const revisionWeek = academicWeeks.find((week) => isRevisionWeek(week.starts_on));
+  const todayInRevisionWeek = Boolean(revisionWeek && todayDate >= revisionWeek.starts_on && todayDate <= revisionWeek.ends_on);
+  const revisionTimetable: PersonalTimetableSlot[] = revisionWeek ? Array.from(new Set(assignments.map((assignment) => assignment.classId))).flatMap((classId) =>
+    assignedPlanSlotsForWeek(timetableSlots, assignments, profileId, classId, revisionWeek, schoolHolidays).map((slot) => {
+      const assignment = assignments.find((item) => item.classId === classId && item.subjectId === slot.subject_id);
+      return { ...slot, className: `Grade ${assignment?.grade ?? "—"} · ${assignment?.section ?? ""}`, subject: assignment?.subject ?? "Subject" };
+    })).sort((a, b) => a.day_of_week - b.day_of_week || a.period_number - b.period_number) : [];
+  const offerRevisionTimetable = Boolean(revisionWeek && (todayDate <= revisionWeek.ends_on || isRevisionWeek(dashboardWeek?.starts_on)));
+  const showRevisionTimetable = offerRevisionTimetable && (timetableView ? timetableView === "revision" : todayInRevisionWeek || isRevisionWeek(dashboardWeek?.starts_on));
+  const shownTimetable = showRevisionTimetable ? revisionTimetable : personalTimetable;
+  const todayLessons = (todayInRevisionWeek ? revisionTimetable : personalTimetable).filter((slot) => slot.day_of_week === todayDayIndex);
   const visibleWeeklyPlans = weeklyPlanRows.filter((plan) => plan.weekId === dashboardWeekId && (planViewFilter === "all" || (planViewFilter === "needs_action" ? plan.status === "draft" || plan.status === "changes_requested" : plan.status === planViewFilter)));
   const selectedReviewWeek = academicWeeks.find((week) => week.id === selectedReviewWeekId);
   const supervisorReviewClasses = useMemo(() => {
@@ -2091,7 +2118,7 @@ export default function TeachersDashboardPage() {
             </section>
           </>}
 
-          {activeNav === "My Timetable" && <section className="staff-timetable-page"><div className="staff-timetable-intro"><div><span>{dashboardArabic ? "من جدول المدرسة المعتمد" : "From the approved school timetable"}</span><h2>{dashboardArabic ? "جدول حصصي الأسبوعي" : "My weekly lesson timetable"}</h2><p>{dashboardArabic ? "اعرض كل حصصك حسب اليوم ورقم الحصة. محرر الخطة يستخدم الحصص المطلوبة للخطة فقط." : "See every assigned lesson by day and period. The plan editor uses only slots that require a weekly plan."}</p></div><strong>{personalTimetable.length} {dashboardArabic ? "حصة" : "lessons"}</strong></div><div className="staff-timetable-grid">{dayNames.map((day, dayIndex) => { const daySlots = personalTimetable.filter((slot) => slot.day_of_week === dayIndex); return <article className={`staff-timetable-day ${dayIndex === todayDayIndex ? "today" : ""}`} key={day}><header><span>{dashboardArabic ? arabicDayNames[day] : day}</span><small>{dashboardArabic ? `${daySlots.length} حصص` : `${daySlots.length} lessons`}</small></header><div>{daySlots.length ? daySlots.map((slot) => <div className="staff-timetable-lesson" key={slot.id}><b>{dashboardArabic ? `الحصة ${slot.period_number}` : `Period ${slot.period_number}`}</b><strong>{slot.subject}</strong><small>{slot.className}</small></div>) : <p>{dashboardArabic ? "لا توجد حصص مسجلة" : "No lessons scheduled"}</p>}</div></article>; })}</div>{personalTimetable.length === 0 && !loading && <p className="staff-dashboard-empty">{dashboardArabic ? "لم يُربط جدول حصص بهذا الحساب بعد. اطلب من إدارة المدرسة مراجعة الجدول." : "No timetable is linked to this account yet. Ask school administration to check the timetable."}</p>}</section>}
+          {activeNav === "My Timetable" && <section className="staff-timetable-page"><div className="staff-timetable-intro"><div><span>{dashboardArabic ? "من جدول المدرسة المعتمد" : "From the approved school timetable"}</span><h2>{dashboardArabic ? "جدول حصصي الأسبوعي" : "My weekly lesson timetable"}</h2><p>{dashboardArabic ? "اعرض كل حصصك حسب اليوم ورقم الحصة. محرر الخطة يستخدم الحصص المطلوبة للخطة فقط." : "See every assigned lesson by day and period. The plan editor uses only slots that require a weekly plan."}</p></div><strong>{shownTimetable.length} {dashboardArabic ? "حصة" : "lessons"}</strong></div>{offerRevisionTimetable && <div className="revision-timetable-toggle" role="group" aria-label={dashboardArabic ? "اختيار الجدول" : "Choose timetable"}><button type="button" aria-pressed={!showRevisionTimetable} onClick={() => setTimetableView("regular")}>{dashboardArabic ? "الجدول الأساسي" : "Regular timetable"}</button><button type="button" aria-pressed={showRevisionTimetable} onClick={() => setTimetableView("revision")}>{dashboardArabic ? "جدول أسبوع المراجعة" : "Revision week"} <bdi>{academicWeekRange(revisionWeek!, dashboardArabic)}</bdi></button></div>}<div className="staff-timetable-grid">{dayNames.map((day, dayIndex) => { const daySlots = shownTimetable.filter((slot) => slot.day_of_week === dayIndex); return <article className={`staff-timetable-day ${dayIndex === todayDayIndex ? "today" : ""}`} key={day}><header><span>{dashboardArabic ? arabicDayNames[day] : day}</span><small>{dashboardArabic ? `${daySlots.length} حصص` : `${daySlots.length} lessons`}</small></header><div>{daySlots.length ? daySlots.map((slot) => <div className="staff-timetable-lesson" key={slot.id}><b>{dashboardArabic ? `الحصة ${slot.period_number}` : `Period ${slot.period_number}`}</b>{showRevisionTimetable && <bdi dir="ltr">{revisionPeriodTime(slot.period_number)}</bdi>}<strong>{slot.subject}</strong><small>{slot.className}</small></div>) : <p>{dashboardArabic ? "لا توجد حصص مسجلة" : "No lessons scheduled"}</p>}</div></article>; })}</div>{shownTimetable.length === 0 && showRevisionTimetable && !loading && <p className="staff-dashboard-empty">{dashboardArabic ? "ليس لديك حصص تحتاج خطة في جدول المراجعة." : "You have no lessons that need a plan in the revision timetable."}</p>}{personalTimetable.length === 0 && !showRevisionTimetable && !loading && <p className="staff-dashboard-empty">{dashboardArabic ? "لم يُربط جدول حصص بهذا الحساب بعد. اطلب من إدارة المدرسة مراجعة الجدول." : "No timetable is linked to this account yet. Ask school administration to check the timetable."}</p>}</section>}
 
           {(activeNav === "My Classes" || activeNav === "My Subjects" || activeNav === "Profile & assignments") && <section className="teacher-card teacher-live-assignment-panel"><div><h2>{navLabel(activeNav)}</h2><p>{dashboardArabic ? "تُحدّث التكليفات من إدارة المدرسة." : "School administration updates these assignments."}</p></div><div className="teacher-live-assignment-grid">
             {(activeNav === "My Classes" || activeNav === "Profile & assignments") && <article><small>{dashboardArabic ? "الفصول المكلف بها" : "Approved classes"}</small>{uniqueClasses.map((className) => <span key={className}>{className}</span>)}{uniqueClasses.length === 0 && <p>{dashboardArabic ? "لا توجد فصول مرتبطة بك حتى الآن." : "No classes assigned yet."}</p>}</article>}
@@ -2134,6 +2161,7 @@ export default function TeachersDashboardPage() {
         <EditorLayoutPicker value={horizontalEditor ? "rows" : "columns"} arabic={dashboardArabic} syncState={editorLayoutSyncState} onChange={chooseEditorLayout} />
         <form inert={loading || !builderHydrated} onSubmit={(event) => { event.preventDefault(); if (!weeklyBuilderReadOnly) { if (publishedEditPlanId) setPublishedEditConfirmationOpen(true); else confirmAndSendWholeWeek(); } }}>
           {builderFeedback && <div className={`weekly-builder-feedback ${builderFeedback.tone}`} role="status">{builderFeedback.text}</div>}
+          {isRevisionWeek(selectedWeek.starts_on) && selectedClassSlots.length > 0 && <RevisionWeekNotice arabic={dashboardArabic} lessons={selectedClassSlots.length} />}
           {selectedClassSlots.length > 0 && builderStatus !== "new" && <div className={`weekly-builder-review-state ${builderStatus}`}><strong>{dashboardArabic ? builderStatus === "approved" ? isSupervisor ? "تم الاعتماد تلقائيًا" : "تم الاعتماد" : builderStatus === "submitted" ? "في انتظار اعتماد المشرف" : builderStatus === "changes_requested" ? "مطلوب إجراء تعديلات" : "تم حفظ المسودة" : builderStatus === "approved" ? isSupervisor ? "Approved automatically" : "Approved" : builderStatus === "submitted" ? "Waiting for supervisor approval" : builderStatus === "changes_requested" ? "Changes requested" : "Draft saved"}</strong><span>{dashboardArabic ? builderStatus === "approved" ? isSupervisor ? "تم اعتماد خطتك التعليمية تلقائيًا. تظهر خطة الفصل بعد انتهاء مراجعة الخطط المرسلة، وتظهر حصص غير المرسلين بعبارة Plan not published." : "تم اعتماد الجزء الخاص بك. تظهر خطة الفصل بعد انتهاء مراجعة الخطط المرسلة، وتظهر حصص غير المرسلين بعبارة Plan not published." : builderStatus === "submitted" ? "أُرسلت الخطة وأصبحت مقفلة حتى يراجعها المشرف أو تسحبها للتعديل." : builderStatus === "changes_requested" ? "راجع ملاحظة المشرف، وعدّل الخطة، ثم أرسلها مرة أخرى." : "عملك محفوظ كمسودة خاصة ولا يظهر لأولياء الأمور. أرسله للمشرف بعد اكتماله." : builderStatus === "approved" ? isSupervisor ? "Your teaching plan is approved automatically. The class plan is visible when no submitted plan is still waiting for review; missing teachers appear as Plan not published." : "Your part is approved. The class plan is visible when no submitted plan is still waiting for review; missing teachers appear as Plan not published." : builderStatus === "submitted" ? "This plan has been sent and is locked until the supervisor reviews it or you withdraw it." : builderStatus === "changes_requested" ? "Review the supervisor note, update the plan, then send it again." : "Your work is private and is not visible to families. Send it to the supervisor when it is complete."}</span></div>}
           <fieldset className="weekly-builder-fields" disabled={weeklyBuilderReadOnly}>
           <div className="weekly-builder-toolbar"><label>{dashboardArabic ? "١. الأسبوع الدراسي" : "1. Academic week"}<select disabled={Boolean(publishedEditPlanId)} value={selectedWeekId} onChange={(event) => selectWorkspaceWeek(event.target.value)}>{(weeklyBuilderReadOnly || publishedEditPlanId ? academicWeeks : teacherEntryWeeks).map((week) => <option key={week.id} value={week.id}>{dashboardArabic ? `الأسبوع ${week.week_number}` : `Week ${week.week_number}`} · {academicWeekRange(week, dashboardArabic)}</option>)}</select></label><label>{dashboardArabic ? "٢. الفصل" : "2. Class"}<select disabled={Boolean(publishedEditPlanId)} value={selectedClassId} onChange={(event) => { setSelectedClassId(event.target.value); setSlotDrafts({}); setQuizSubjectId(""); }}>{Array.from(new Map(assignments.map((assignment) => [assignment.classId, assignment])).values()).map((assignment) => <option key={assignment.classId} value={assignment.classId}>{dashboardArabic ? `الصف ${assignment.grade} · الشعبة ${assignment.section}` : `Grade ${assignment.grade} · ${assignment.section}`}</option>)}</select></label><span className={`teacher-timetable-ready ${editorTimetableState === "ready" ? "ready" : editorTimetableState === "missing" ? "missing" : "not-required"}`}>{editorTimetableText.title}</span></div>

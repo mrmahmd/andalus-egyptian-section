@@ -1,0 +1,15 @@
+.revision-week-notice { margin: 14px 0; padding: 14px 16px; border: 1px solid #b7dce9; border-radius: 14px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 20px; background: #eef9fc; color: #154e6e; }
+.revision-week-notice > div { flex: 1 1 280px; }
+.revision-week-notice strong { font-size: 15px; font-weight: 800; }
+.revision-week-notice p { margin: 4px 0 0; font-size: 13px; line-height: 1.7; }
+.revision-week-notice ol { margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; list-style: none; }
+.revision-week-notice li { padding: 6px 9px; border: 1px solid #c9e3ec; border-radius: 9px; display: grid; justify-items: center; gap: 2px; background: white; font-size: 12px; font-variant-numeric: tabular-nums; }
+.revision-week-notice li b { color: #087c96; }
+.revision-timetable-toggle { display: inline-flex; flex-wrap: wrap; gap: 6px; }
+.revision-timetable-toggle button { min-height: 44px; padding: 9px 15px; border: 1px solid #c3d8e6; border-radius: 11px; background: white; color: #163d70; font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; }
+.revision-timetable-toggle button[aria-pressed="true"] { border-color: #0d7f96; background: #0d7f96; color: white; }
+.revision-timetable-toggle button:focus-visible { outline: 3px solid #7cc7d6; outline-offset: 2px; }
+.staff-timetable-lesson bdi { color: #60768e; font-size: 11px; font-variant-numeric: tabular-nums; }
+.revision-timetable-toggle.public { margin-top: 18px; }
+.timetable-day li:has(.revision-period-time) { display: grid; grid-template-columns: 20px minmax(0, 1fr); gap: 1px 6px; padding: 8px; }
+.timetable-day li .revision-period-time { grid-column: 2; color: #5a7786; font-size: 12px; font-weight: 700; font-variant-numeric: tabular-nums; }
