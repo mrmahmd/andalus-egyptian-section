@@ -158,16 +158,27 @@
 /* Sign-in: the school front fills the side of the page to its edges and dissolves into the background. */
 .pp .pp-lg { position:relative; overflow:hidden; min-height:100vh; display:flex; align-items:center; padding:24px 0; }
 .pp .pp-lg .pp-fm { position:relative; z-index:1; margin:0; margin-inline-start:clamp(24px,5cqw,96px); }
-.pp .pp-ph { position:absolute; top:0; inset-inline-end:0; width:74%; height:88%; background:var(--pp-front) 74% 0/cover no-repeat;
+.pp .pp-ph { position:absolute; top:0; inset-inline-end:0; width:61%; height:76%; background:var(--pp-front) 64% 0/cover no-repeat;
   --side:to left; -webkit-mask-image:linear-gradient(var(--side),transparent 1.5%,rgba(0,0,0,.08) 6%,rgba(0,0,0,.5) 13%,#000 23%),linear-gradient(to top,transparent 0,rgba(0,0,0,.5) 18%,#000 42%); mask-image:linear-gradient(var(--side),transparent 1.5%,rgba(0,0,0,.08) 6%,rgba(0,0,0,.5) 13%,#000 23%),linear-gradient(to top,transparent 0,rgba(0,0,0,.5) 18%,#000 42%); -webkit-mask-composite:source-in; mask-composite:intersect; -webkit-mask-repeat:no-repeat; mask-repeat:no-repeat; }
 .pp[dir="rtl"] .pp-ph { --side:to left; clip-path:inset(0 4px 2px 0); }
 .pp[dir="ltr"] .pp-ph { --side:to right; background-position:32% 0; clip-path:inset(0 0 2px 4px); }
-@container (max-width:1180px) { .pp .pp-ph { width:66%; height:64%; } }
-.pp .pp-lg > .pp-bg { position:absolute; width:46cqw; max-width:760px; inset-inline-end:-13cqw; bottom:-27cqw; }
+@container (max-width:1180px) { .pp .pp-ph { width:55%; height:52%; } }
+.pp .pp-lg > .pp-bg { position:absolute; width:42cqw; max-width:720px; inset-inline-end:-12cqw; bottom:-24cqw; }
+.pp .pp-lg .pp-fm { max-width:clamp(400px,37cqw,580px); padding:0; }
+.pp .pp-lg .pp-lo { width:170px; }
+.pp .pp-lg h1 { font-size:clamp(36px,3.3cqw,52px); margin:26px 0 8px; }
+.pp .pp-lg .pp-intro { font-size:clamp(16px,1.35cqw,20px); }
+.pp .pp-lg label { font-size:17px; margin:20px 0 8px; }
+.pp .pp-lg .pp-fd { height:68px; border-radius:24px; padding:0 24px; }
+.pp .pp-lg .pp-fd input { font-size:20px; }
+.pp .pp-lg .pp-submit { height:68px; margin-top:26px; border-radius:34px; font-size:20px; }
+@media (max-height:790px) { .pp .pp-lg { padding:10px 0; } .pp .pp-lg .pp-lo { width:130px; } .pp .pp-lg h1 { margin-top:14px; } .pp .pp-lg label { margin-top:14px; } .pp .pp-lg .pp-fd, .pp .pp-lg .pp-submit { height:60px; } .pp .pp-lg .pp-submit { margin-top:20px; } }
 @container (max-width:860px) {
   .pp .pp-lg { display:block; padding:0 0 20px; min-height:100vh; }
   .pp .pp-ph { position:relative; width:100%; height:auto; aspect-ratio:1.32; -webkit-mask-image:linear-gradient(to top,transparent 0,#000 45%); mask-image:linear-gradient(to top,transparent 0,#000 45%); }
-  .pp .pp-lg .pp-fm { margin:-13cqw auto 0; padding:0 24px; max-width:460px; }
+  .pp .pp-lg .pp-fm { margin:-13cqw auto 0; padding:0 24px; max-width:500px; }
+  .pp .pp-lg h1 { font-size:30px; margin:4px 0 6px; }
+  .pp .pp-lg .pp-fd, .pp .pp-lg .pp-submit { height:62px; }
   .pp .pp-lg > .pp-bg { display:none; }
   .pp[dir] .pp-ph { background-position:47% 0; clip-path:none; }
 }

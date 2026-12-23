@@ -31,12 +31,12 @@ export function SignIn({ t, basePath, notice, language, onSignedIn }: { t: Porta
   return <main className="pp-lg">
     <div className="pp-ph" /><Star className="pp-bg" />
     <form className="pp-fm" onSubmit={submit} noValidate>
-      <img className="pp-lo" src={`${basePath}/school-logo.png`} alt={t.school} width={150} height={115} style={{ height: "auto" }} />
-      <h1>{t.welcomeParent}</h1><p className="pp-mut" style={{ fontSize: 16 }}>{t.loginIntro}</p>
+      <img className="pp-lo" src={`${basePath}/school-logo.png`} alt={t.school} width={170} height={131} style={{ height: "auto" }} />
+      <h1>{t.welcomeParent}</h1><p className="pp-mut pp-intro">{t.loginIntro}</p>
       <Field id="parent-id" label={t.idNumber} hint={t.idHint} length={10} value={idNumber} onChange={setIdNumber} autoComplete="username" icon="id" />
       <Field id="parent-pin" label={t.pin} hint={t.pinHint} length={6} value={pin} onChange={setPin} secret autoComplete="current-password" icon="lock" />
       {(failure || notice) && <p className="pp-error" role="alert">{failure ? t[failure] : notice}</p>}
-      <button type="submit" className="pp-btn" disabled={busy} style={{ marginTop: 24, height: 60, borderRadius: 30, fontSize: 17 }}>{busy ? t.signingIn : t.signIn}</button>
+      <button type="submit" className="pp-btn pp-submit" disabled={busy}>{busy ? t.signingIn : t.signIn}</button>
       <div style={{ display: "flex", justifyContent: "space-between", gap: 12, marginTop: 10 }}><button type="button" className="pp-lnk" aria-expanded={help} onClick={() => setHelp(!help)}>{t.forgot}</button>{!isParentDemo && <Link className="pp-lnk" href="/teachers/login">{t.staff}</Link>}</div>
       {help && <p className="pp-mut">{t.forgotHelp} <Link className="pp-lnk" href="/support">{t.support}</Link></p>}
       <div style={{ display: "flex", gap: 10, alignItems: "center", marginTop: 10 }}>{language}{isParentDemo && <span className="pp-demo" style={{ display: "inline" }}>{t.demo}</span>}</div>
