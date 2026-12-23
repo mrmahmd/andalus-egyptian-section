@@ -746,7 +746,7 @@ export default function LanguageSwitcher({ children }: { children: React.ReactNo
     window.localStorage.setItem("andalus-language", next);
     window.location.reload();
   };
-  const isStaffDashboard = pathname.startsWith("/teachers") || pathname.startsWith("/admin");
+  const isStaffDashboard = pathname === "/" || pathname.startsWith("/teachers") || pathname.startsWith("/admin");
   return <>{children}{!pathname.includes("/super-admin") && !isStaffDashboard && <div className="language-control"><button className="language-switcher" type="button" aria-label="Change language" aria-expanded={languageMenuOpen} onClick={() => setLanguageMenuOpen((open) => !open)}><span aria-hidden="true">◎</span><b>{language === "en" ? "AR" : "EN"}</b></button>{languageMenuOpen && <div className="language-menu"><strong>{language === "en" ? "Language" : "اللغة"}</strong><button type="button" onClick={switchLanguage}>{language === "en" ? "العربية" : "English"}</button></div>}</div>}</>;
 }
 

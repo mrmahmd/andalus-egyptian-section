@@ -12,6 +12,7 @@ const links = [
 
 export default function MobileNavigation() {
   const pathname = usePathname();
-  if (pathname.startsWith("/teachers") || pathname.startsWith("/admin") || pathname.startsWith("/super-admin")) return null;
+  // The parent portal on the home page has its own navigation.
+  if (pathname === "/" || pathname.startsWith("/teachers") || pathname.startsWith("/admin") || pathname.startsWith("/super-admin")) return null;
   return <nav className="mobile-navigation" aria-label="Mobile navigation">{links.map((link) => <Link key={link.href} href={link.href} className={pathname === link.href ? "active" : ""}><span>{link.icon}</span><b>{link.label}</b></Link>)}</nav>;
 }

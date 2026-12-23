@@ -1,4 +1,7 @@
 import { getSupabasePublicClient } from "./supabase/client";
+import { gradeEightHistoricalCounterpart } from "./grade-eight-timetable";
+import { isRevisionWeek, revisionWeekSlots } from "./revision-week";
+import { isSchoolExam, schoolExamText } from "./october-exam";
 
 /**
  * Data access for the public parent pages.
@@ -144,3 +147,82 @@ export async function fetchPlanBundle(plan: PublishedPlan): Promise<PlanBundle> 
 
 /** Throttle for the automatic refresh when the parent returns to the tab. */
 export const AUTO_REFRESH_MIN_INTERVAL = 30 * 1000;
+
+export type LiveLesson = { day_of_week: number; period_number: number; course: string; classwork: string; homework: string; notes: string };
+export type LiveQuiz = { course: string; date: string; details: string };
+export type LiveHoliday = { day_of_week: number; title: string; note: string | null };
+export type LiveDictation = { day: number; words: string[] };
+type PublishedEntry = {
+  day_of_week: number;
+  period_number: number;
+  classwork: string;
+  homework: string;
+  classera_notes: string;
+  subjects: { parent_plan_name: string; name_en: string } | { parent_plan_name: string; name_en: string }[] | null;
+};
+type ParentTimetableSlot = {
+  day_of_week: number;
+  period_number: number;
+  requires_weekly_plan_submission: boolean;
+  subjects: { code: string; parent_plan_name: string; name_en: string; include_in_weekly_plan: boolean } | { code: string; parent_plan_name: string; name_en: string; include_in_weekly_plan: boolean }[] | null;
+};
+
+const dictationNotePrefix = "__ENGLISH_DICTATION__";
+const parseEnglishDictation = (value: string): LiveDictation | null => {
+  if (!value.startsWith(dictationNotePrefix)) return null;
+  try {
+    const parsed = JSON.parse(value.slice(dictationNotePrefix.length)) as LiveDictation;
+    return Number.isInteger(parsed.day) && parsed.day >= 0 && parsed.day <= 4 && Array.isArray(parsed.words)
+      ? { day: parsed.day, words: parsed.words.map(String).map((word) => word.trim()).filter(Boolean) }
+      : null;
+  } catch {
+    return null;
+  }
+};
+const fixedLessonText: Record<string, { course: string; classwork: string }> = {
+  quran: { course: "Quran", classwork: "المدرسة القرآنية - حفظ كتاب الله" },
+  swimming: { course: "Swimming", classwork: "School swimming pool" },
+  pe: { course: "PE", classwork: "School playground" },
+};
+
+export type PlanView = { lessons: LiveLesson[]; quizzes: LiveQuiz[]; dictations: LiveDictation[]; holidays: LiveHoliday[] };
+
+// Pure view-building: same rules as before, now fed from the cached/fetched bundle.
+export function buildPlanView(selectedPlan: PublishedPlan, bundle: PlanBundle): PlanView {
+  const data = bundle.plan;
+  const entries = (data?.plan_entries ?? []) as unknown as PublishedEntry[];
+  const holidayRows = (bundle.holidays ?? []) as LiveHoliday[];
+  const publishedEntryByPeriod = new Map(entries.map((entry) => [`${entry.day_of_week}-${entry.period_number}`, entry]));
+  const regularSlots = (bundle.timetable ?? []) as unknown as ParentTimetableSlot[];
+  const parentSlots = isRevisionWeek(selectedPlan.startsOn)
+    ? revisionWeekSlots(regularSlots, selectedPlan.grade, selectedPlan.section, (slot) => one(slot.subjects)?.code, (position, lesson) => ({ ...lesson, day_of_week: position.day_of_week, period_number: position.period_number }))
+    : regularSlots;
+  const lessonRows = parentSlots.flatMap((slot) => {
+    if (isSchoolExam(selectedPlan.weekNumber, slot.period_number, slot.day_of_week, selectedPlan.grade)) return [{ day_of_week: slot.day_of_week, period_number: slot.period_number, course: "Examination", classwork: schoolExamText(selectedPlan.weekNumber), homework: "—", notes: "—" }];
+    const previousPosition = gradeEightHistoricalCounterpart(selectedPlan.grade, selectedPlan.section, selectedPlan.weekNumber, slot.day_of_week, slot.period_number);
+    const previous = previousPosition && parentSlots.find((candidate) => candidate.day_of_week === previousPosition[0] && candidate.period_number === previousPosition[1]);
+    const subject = one(previous ? previous.subjects : slot.subjects);
+    if (!subject) return [];
+    const fixed = fixedLessonText[subject.code];
+    if (fixed) return [{ day_of_week: slot.day_of_week, period_number: slot.period_number, course: fixed.course, classwork: fixed.classwork, homework: "—", notes: "—" }];
+    if (!slot.requires_weekly_plan_submission || !subject.include_in_weekly_plan) return [];
+    const publishedEntry = publishedEntryByPeriod.get(`${slot.day_of_week}-${slot.period_number}`);
+    const publishedSubject = publishedEntry ? one(publishedEntry.subjects) : null;
+    return [{
+      day_of_week: slot.day_of_week,
+      period_number: slot.period_number,
+      course: publishedSubject?.parent_plan_name || publishedSubject?.name_en || subject.parent_plan_name || subject.name_en || "Subject",
+      classwork: publishedEntry?.classwork || "Plan not published",
+      homework: publishedEntry?.homework || "—",
+      notes: publishedEntry?.classera_notes || "—",
+    }];
+  });
+  const lessons = lessonRows.filter((lesson) => !holidayRows.some((holiday) => holiday.day_of_week === lesson.day_of_week)).concat(holidayRows.map((holiday) => ({ day_of_week: holiday.day_of_week, period_number: 0, course: holiday.title, classwork: holiday.note || "No classes today.", homework: "—", notes: "School-wide holiday" }))).sort((a, b) => a.day_of_week - b.day_of_week || a.period_number - b.period_number);
+  const quizRows = (data?.plan_quizzes ?? []) as unknown as { quiz_date: string | null; details: string; subjects: { parent_plan_name: string } | { parent_plan_name: string }[] | null }[];
+  const quizzes = quizRows.filter((quiz) => Boolean(quiz.details)).map((quiz) => ({ course: one(quiz.subjects)?.parent_plan_name ?? "Subject", date: quiz.quiz_date ?? "", details: quiz.details }));
+  const dictations = ((data?.plan_notes ?? []) as unknown as { note_text: string }[])
+    .map((note) => parseEnglishDictation(note.note_text))
+    .filter((dictation): dictation is LiveDictation => Boolean(dictation))
+    .sort((a, b) => a.day - b.day);
+  return { lessons, quizzes, dictations, holidays: holidayRows };
+}

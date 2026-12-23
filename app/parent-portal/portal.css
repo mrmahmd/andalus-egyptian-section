@@ -1,0 +1,173 @@
+/* Parent portal (approved design, December 2026). Every rule is scoped to .pp. */
+.pp { container-type:inline-size; min-height:100vh; box-sizing:border-box; background:#ECF1F5; color:#101D42; font-family:'Alexandria',sans-serif; font-size:15px; line-height:1.6; }
+.pp * { box-sizing:border-box; }
+.pp button, .pp input { font:inherit; color:inherit; }
+.pp button { cursor:pointer; border:0; background:none; padding:0; }
+.pp h1, .pp h2, .pp h3, .pp p, .pp ol { margin:0; padding:0; list-style:none; }
+.pp :focus-visible { outline:3px solid #E26263; outline-offset:2px; }
+.pp .pp-t { unicode-bidi:plaintext; overflow-wrap:anywhere; text-wrap:balance; display:block; }
+.pp .pp-mut { color:#536080; }
+.pp .pp-in { max-width:1240px; margin:0 auto; padding:20px 32px 48px; }
+.pp .pp-hd { display:flex; align-items:center; gap:12px; }
+.pp .pp-hd .pp-s { width:50px; height:50px; }
+.pp .pp-hd strong { display:block; font-size:16px; font-weight:600; line-height:1.4; }
+.pp .pp-hd small { font-size:13px; color:#536080; }
+.pp .pp-top { display:flex; gap:4px; margin:0 auto; padding:6px; border-radius:30px; background:#101D42; color:#C8D3EE; }
+.pp .pp-top button { display:flex; align-items:center; gap:8px; height:46px; padding:0 20px; border-radius:23px; }
+.pp .pp-top .pp-on { background:#fff; color:#101D42; font-weight:600; }
+.pp .pp-bot { display:none; }
+.pp .pp-rb { display:grid; place-items:center; width:46px; height:46px; border-radius:50%; background:#fff!important; }
+.pp .pp-hi { display:flex; flex-wrap:wrap; gap:16px; align-items:center; justify-content:space-between; margin:34px 0 22px; }
+.pp .pp-hi h1 { font-size:36px; font-weight:700; line-height:1.35; margin-bottom:6px; }
+.pp .pp-kids { display:flex; gap:8px; flex-wrap:wrap; }
+.pp .pp-kid { display:flex; align-items:center; gap:10px; height:54px; padding-block:0!important; padding-inline:8px 18px!important; border-radius:27px; background:#fff!important; font-weight:500; }
+.pp .pp-kid b { display:grid; place-items:center; width:38px; height:38px; border-radius:50%; background:#DFE8F2; font-size:13.5px; font-weight:600; }
+.pp .pp-kid.pp-on { background:#101D42!important; color:#fff!important; }
+.pp .pp-kid.pp-on b { background:#07A8D0; color:#06163B; }
+.pp .pp-tiles { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:14px; }
+.pp .pp-tile { position:relative; overflow:hidden; min-height:176px; border-radius:26px; padding:18px 20px!important; display:flex; flex-direction:column; justify-content:flex-end; text-align:start; line-height:1.45; }
+.pp .pp-tile .pp-bg { position:absolute; width:230px; height:230px; inset-inline-end:-76px; top:-76px; }
+.pp .pp-tile b { position:relative; font-size:38px; font-weight:700; line-height:1.2; }
+.pp .pp-tile span { position:relative; font-weight:600; }
+.pp .pp-tile small { position:relative; font-size:13px; }
+.pp .pp-cols { display:grid; grid-template-columns:minmax(0,1.25fr) minmax(0,1fr); gap:18px; margin-top:18px; align-items:start; }
+.pp .pp-box { background:#fff; border-radius:28px; padding:24px; }
+.pp .pp-h2 { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:14px; }
+.pp h2 { font-size:20px; font-weight:600; }
+.pp .pp-lnk { color:#0E559B!important; font-weight:500; min-height:44px; }
+.pp .pp-days { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); margin-bottom:16px; }
+.pp .pp-day { height:76px; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:2px; line-height:1.3; border-radius:8px 24px 8px 24px; font-size:13.5px; }
+.pp .pp-day b { font-size:19px; font-weight:600; }
+.pp .pp-day.pp-on { background:#101D42!important; color:#fff!important; }
+.pp .pp-tl { display:grid; grid-template-columns:58px 18px minmax(0,1fr); gap:10px; align-items:stretch; }
+.pp .pp-tl>span { padding-top:14px; font-size:13px; color:#536080; line-height:1.3; }
+.pp .pp-tl>span b { display:block; font-size:20px; color:#101D42; font-weight:600; }
+.pp .pp-dot { position:relative; }
+.pp .pp-dot:before { content:""; position:absolute; top:0; bottom:0; inset-inline-start:8px; width:1.5px; background:#D5DEE8; }
+.pp .pp-dot i { position:absolute; top:22px; inset-inline-start:1px; width:15px; height:15px; border-radius:2px 8px 2px 8px; background:#fff; border:3px solid #9FB0C8; }
+.pp .pp-ls { position:relative; overflow:hidden; direction:ltr; text-align:left; border-radius:22px; padding:14px 74px 14px 18px; margin-bottom:10px; min-height:72px; }
+.pp .pp-ls h3 { font-size:16px; font-weight:600; line-height:1.5; }
+.pp .pp-ls .pp-t { font-size:14px; color:#33405F; text-align:left; }
+.pp .pp-ls .pp-wm { position:absolute; right:-8px; bottom:-12px; width:78px; height:78px; opacity:.28; }
+.pp .pp-pr { display:flex; align-items:center; gap:18px; padding:16px 18px; border-radius:22px; background:#ECF1F5; margin-bottom:8px; }
+.pp .pp-pr .pp-ring { position:relative; flex:none; width:104px; height:104px; }
+.pp .pp-ring svg { width:100%; height:100%; }
+.pp .pp-ring svg g { transition:opacity .4s; }
+.pp .pp-ring b { position:absolute; inset:0; display:grid; place-items:center; font-size:20px; font-weight:700; direction:ltr; }
+.pp .pp-hw { display:flex; gap:14px; align-items:center; width:100%; text-align:start; padding:12px!important; border-radius:20px; border:1.5px solid #E3EAF1!important; margin-top:10px; background:#fff!important; }
+.pp .pp-hw .pp-ico { flex:none; display:grid; place-items:center; width:48px; height:48px; border-radius:8px 20px 8px 20px; }
+.pp .pp-hw .pp-bd { flex:1; min-width:0; }
+.pp .pp-hw .pp-t { text-align:start; }
+.pp .pp-tick { flex:none; display:grid; place-items:center; width:32px; height:32px; border-radius:50%; border:2px solid #9FB0C8; color:transparent; }
+.pp .pp-done .pp-tick { background:#0A7F78; border-color:#0A7F78; color:#fff; }
+.pp .pp-done .pp-x { text-decoration:line-through; color:#5C6885; }
+.pp .pp-fl { display:flex; gap:8px; flex-wrap:wrap; }
+.pp .pp-fl button { height:44px; padding:0 18px; border-radius:22px; background:#fff; }
+.pp .pp-fl .pp-on { background:#101D42; color:#fff; }
+.pp .pp-btn { display:inline-flex; align-items:center; justify-content:center; gap:10px; height:52px; padding:0 24px!important; border-radius:26px; background:#101D42!important; color:#fff!important; font-weight:600; }
+.pp .pp-wk { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:12px; }
+.pp .pp-wc { background:#fff; border-radius:26px; padding:10px; min-width:0; }
+.pp .pp-wc .pp-day { width:100%; margin-bottom:10px; }
+.pp .pp-wc .pp-ls { padding:12px 14px; border-radius:18px; margin-bottom:8px; min-height:84px; }
+.pp .pp-wc .pp-ls .pp-wm { width:56px; height:56px; }
+.pp .pp-wc .pp-ls .pp-t { font-size:13px; }
+.pp .pp-wc .pp-ls h3 { font-size:14.5px; }
+.pp .pp-hd5 { columns:2; column-gap:16px; }
+.pp .pp-hd5 .pp-box { break-inside:avoid; margin-bottom:16px; }
+.pp .pp-note { background:#FFF1C9; border-radius:20px; padding:14px 20px; margin-bottom:14px; }
+.pp .pp-phone { display:none; }
+.pp .pp-fm { display:flex; flex-direction:column; justify-content:center; max-width:400px; width:100%; margin:0 auto; padding:24px 0; }
+.pp .pp-fm h1 { font-size:36px; font-weight:700; line-height:1.4; margin:34px 0 8px; }
+.pp .pp-fm label { display:block; font-weight:500; margin:20px 0 8px; }
+.pp .pp-fd { display:flex; align-items:center; gap:12px; height:60px; padding:0 20px; border-radius:20px; background:#fff; border:1.5px solid #C4D0DE; color:#536080; }
+.pp .pp-fd input { flex:1; min-width:0; height:100%; border:0; background:none; outline:0; font-size:17px; text-align:start; }
+.pp .pp-fd:focus-within { border-color:#0E559B; }
+.pp .pp-fd input::placeholder { color:#5F6C8A; }
+@container (max-width:860px) {
+  .pp .pp-in { padding:16px 16px 20px; }
+  .pp .pp-top { display:none; }
+  .pp .pp-hd .pp-sp { margin-inline-start:auto; }
+  .pp .pp-bot { display:flex; position:sticky; bottom:12px; z-index:5; margin:0 16px 12px; padding:7px; border-radius:32px; background:#101D42; color:#C8D3EE; }
+  .pp .pp-bot button { flex:1; height:52px; border-radius:26px; display:flex; align-items:center; justify-content:center; gap:8px; font-size:13px; }
+  .pp .pp-bot button:not(.pp-on) span { display:none; }
+  .pp .pp-bot .pp-on { background:#fff; color:#101D42; font-weight:600; flex:1.9; }
+  .pp .pp-hi { margin:22px 0 16px; }
+  .pp .pp-hi h1 { font-size:26px; }
+  .pp .pp-kids { width:100%; }
+  .pp .pp-kid { flex:1; height:50px; padding-inline:6px 12px!important; font-size:14px; }
+  .pp .pp-tiles { grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; }
+  .pp .pp-tile { min-height:150px; border-radius:24px; padding:14px 16px!important; }
+  .pp .pp-tile b { font-size:32px; }
+  .pp .pp-tile .pp-bg { width:180px; height:180px; inset-inline-end:-60px; top:-62px; }
+  .pp .pp-cols { grid-template-columns:minmax(0,1fr); gap:12px; }
+  .pp .pp-cols .pp-box:last-child { order:-1; }
+  .pp .pp-hd5 { columns:1; }
+  .pp .pp-hd5 .pp-box { margin-bottom:12px; }
+  .pp .pp-box { padding:18px 14px; border-radius:26px; }
+  .pp .pp-wk { display:none; }
+  .pp .pp-phone { display:block; }
+  .pp .pp-hi .pp-btn { width:100%; }
+  .pp .pp-fm { padding:14px 10px 20px; }
+  .pp .pp-fm h1 { font-size:28px; margin:4px 0 6px; }
+  .pp .pp-fm .pp-lo { display:none; }
+  .pp .pp-fm label { margin:14px 0 6px; }
+}
+@media (prefers-reduced-motion:reduce) {
+  .pp * { transition:none!important; }
+}
+
+/* States and controls added while building the approved screens. */
+.pp .pp-brand { display:flex; align-items:center; gap:12px; }
+.pp .pp-hd .pp-lang { width:auto; padding:0 16px; border-radius:23px; font-size:13.5px; font-weight:600; }
+.pp .pp-pick { display:flex; flex-wrap:wrap; gap:10px; align-items:center; }
+.pp .pp-week { height:54px; padding-inline:18px; border:0; border-radius:27px; background-color:#fff; color:inherit; font:inherit; font-weight:500; cursor:pointer; max-width:100%; }
+.pp a.pp-btn, .pp a.pp-tile, .pp a.pp-lnk, .pp a.pp-rb { text-decoration:none; }
+.pp a.pp-lnk { display:inline-flex; align-items:center; }
+.pp button:disabled { cursor:default; opacity:.6; }
+.pp .pp-error { margin-top:16px; padding:12px 18px; border-radius:18px; background:#FFE1DF; color:#8A1F27; font-weight:500; }
+.pp .pp-fd input:focus-visible { outline:none; }
+.pp .pp-fd:has(input:focus-visible) { outline:3px solid #E26263; outline-offset:2px; }
+.pp .pp-off { background:#FFF1C9; min-height:96px; border-radius:22px; display:grid; place-items:center; text-align:center; padding:16px; font-weight:600; color:#6B4B00; }
+.pp .pp-wait { display:grid; place-items:center; align-content:center; gap:18px; min-height:60vh; text-align:center; }
+.pp .pp-wait .pp-s { width:84px; height:84px; animation:pp-turn 6s linear infinite; }
+@keyframes pp-turn { to { transform:rotate(360deg); } }
+.pp .pp-extras { margin-top:18px; }
+.pp .pp-extras:not(:has(section, [role="alert"])) { display:none; }
+.pp .pp-extras h3 { font-size:15px; font-weight:600; margin-bottom:6px; }
+.pp .pp-extras > section { margin-top:14px; }
+.pp .pp-words { display:flex; flex-wrap:wrap; gap:8px; direction:ltr; }
+.pp .pp-words li { padding:6px 14px; border-radius:16px; background:#ECF1F5; font-weight:500; }
+.pp .pp-demo { padding:6px 14px; border-radius:16px; background:#FFF1C9; color:#6B4B00; font-size:13px; font-weight:600; }
+.pp .pp-single { display:grid; place-items:center; min-height:100vh; padding:20px; }
+@container (max-width:860px) {
+  .pp .pp-pick, .pp .pp-week { width:100%; }
+  .pp .pp-demo { display:none; }
+}
+@media (prefers-reduced-motion:reduce) { .pp .pp-wait .pp-s { animation:none; } }
+.pp .pp-pinstar { width:84px; height:84px; }
+/* The site-wide Arabic rule sets Cairo with !important; the approved portal design uses Alexandria. */
+.arabic-ui .pp, .arabic-ui .pp * { font-family:"Alexandria", "Cairo", sans-serif !important; }
+.pp .pp-hw .pp-t { text-align:left; }
+.pp[dir="rtl"] .pp-hw .pp-t { text-align:right; }
+.pp .pp-week { appearance:none; padding-inline-end:44px; background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23101D42' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E"); background-size:18px; background-repeat:no-repeat; background-position:right 16px center; }
+.pp[dir="rtl"] .pp-week { background-position:left 16px center; }
+.pp .pp-rb { flex:none; }
+.pp .pp-lang { font-weight:600; }
+@container (max-width:860px) { .pp .pp-hd { gap:8px; } .pp .pp-hd strong { font-size:14.5px; } .pp .pp-hd .pp-s { flex:none; width:44px; height:44px; } .pp .pp-rb { width:44px; height:44px; } .pp .pp-hd .pp-lang { width:44px; padding:0; } }
+
+/* Sign-in: the school front fills the side of the page to its edges and dissolves into the background. */
+.pp .pp-lg { position:relative; overflow:hidden; min-height:100vh; display:flex; align-items:center; padding:24px 0; }
+.pp .pp-lg .pp-fm { position:relative; z-index:1; margin:0; margin-inline-start:clamp(24px,5cqw,96px); }
+.pp .pp-ph { position:absolute; top:0; inset-inline-end:0; width:74%; height:88%; background:var(--pp-front) 74% 0/cover no-repeat;
+  --side:to left; -webkit-mask-image:linear-gradient(var(--side),transparent 1.5%,rgba(0,0,0,.08) 6%,rgba(0,0,0,.5) 13%,#000 23%),linear-gradient(to top,transparent 0,rgba(0,0,0,.5) 18%,#000 42%); mask-image:linear-gradient(var(--side),transparent 1.5%,rgba(0,0,0,.08) 6%,rgba(0,0,0,.5) 13%,#000 23%),linear-gradient(to top,transparent 0,rgba(0,0,0,.5) 18%,#000 42%); -webkit-mask-composite:source-in; mask-composite:intersect; -webkit-mask-repeat:no-repeat; mask-repeat:no-repeat; }
+.pp[dir="rtl"] .pp-ph { --side:to left; clip-path:inset(0 4px 2px 0); }
+.pp[dir="ltr"] .pp-ph { --side:to right; background-position:32% 0; clip-path:inset(0 0 2px 4px); }
+@container (max-width:1180px) { .pp .pp-ph { width:66%; height:64%; } }
+.pp .pp-lg > .pp-bg { position:absolute; width:46cqw; max-width:760px; inset-inline-end:-13cqw; bottom:-27cqw; }
+@container (max-width:860px) {
+  .pp .pp-lg { display:block; padding:0 0 20px; min-height:100vh; }
+  .pp .pp-ph { position:relative; width:100%; height:auto; aspect-ratio:1.32; -webkit-mask-image:linear-gradient(to top,transparent 0,#000 45%); mask-image:linear-gradient(to top,transparent 0,#000 45%); }
+  .pp .pp-lg .pp-fm { margin:-13cqw auto 0; padding:0 24px; max-width:460px; }
+  .pp .pp-lg > .pp-bg { display:none; }
+  .pp[dir] .pp-ph { background-position:47% 0; clip-path:none; }
+}

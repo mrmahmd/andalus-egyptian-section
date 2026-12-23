@@ -2,10 +2,12 @@ import type { Metadata } from "next";
 import "./globals.css";
 import LanguageSwitcher from "./language-switcher";
 import MobileNavigation from "./mobile-navigation";
+import { isParentDemo } from "../lib/parent-demo";
 
 export const metadata: Metadata = {
   title: "Weekly Study Plan | AlAndalus Private Schools",
   description: "Weekly lessons, homework, and teacher notes for AlAndalus Private Schools — Egyptian Section.",
+  ...(isParentDemo && { robots: { index: false, follow: false } }),
 };
 
 const supabaseOrigin = (() => {

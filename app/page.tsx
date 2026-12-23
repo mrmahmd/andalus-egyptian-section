@@ -1,5 +1,5 @@
-import HomeFamilyContent from "./home-family-content";
+import ParentPortal from "./parent-portal/parent-portal";
 
 export default function Home() {
-  return <HomeFamilyContent basePath={process.env.NEXT_PUBLIC_BASE_PATH ?? ""} />;
+  return <ParentPortal />;
 }
