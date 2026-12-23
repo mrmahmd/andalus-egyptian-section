@@ -9,7 +9,7 @@
 .pp .pp-mut { color:#536080; }
 .pp .pp-in { max-width:1240px; margin:0 auto; padding:20px 32px 48px; }
 .pp .pp-hd { display:flex; align-items:center; gap:12px; }
-.pp .pp-hd .pp-s { width:50px; height:50px; }
+.pp .pp-hd .pp-s { width:58px; height:58px; }
 .pp .pp-hd strong { display:block; font-size:16px; font-weight:600; line-height:1.4; }
 .pp .pp-hd small { font-size:13px; color:#536080; }
 .pp .pp-top { display:flex; gap:4px; margin:0 auto; padding:6px; border-radius:30px; background:#101D42; color:#C8D3EE; }
@@ -138,13 +138,15 @@
 .pp .pp-words { display:flex; flex-wrap:wrap; gap:8px; direction:ltr; }
 .pp .pp-words li { padding:6px 14px; border-radius:16px; background:#ECF1F5; font-weight:500; }
 .pp .pp-demo { padding:6px 14px; border-radius:16px; background:#FFF1C9; color:#6B4B00; font-size:13px; font-weight:600; }
-.pp .pp-single { display:grid; place-items:center; min-height:100vh; padding:20px; }
+.pp .pp-single { display:grid; grid-template-columns:minmax(0,1fr); place-items:center; min-height:100vh; padding:20px; }
 @container (max-width:860px) {
   .pp .pp-pick, .pp .pp-week { width:100%; }
   .pp .pp-demo { display:none; }
 }
 @media (prefers-reduced-motion:reduce) { .pp .pp-wait .pp-s { animation:none; } }
-.pp .pp-pinstar { width:84px; height:84px; }
+.pp .pp-pinlogo { width:150px; height:auto; }
+.pp .pp-single .pp-fm { max-width:460px; padding:0; }
+.pp .pp-single h1 { margin:18px 0 6px; }
 /* The site-wide Arabic rule sets Cairo with !important; the approved portal design uses Alexandria. */
 .arabic-ui .pp, .arabic-ui .pp * { font-family:"Alexandria", "Cairo", sans-serif !important; }
 .pp .pp-hw .pp-t { text-align:left; }
@@ -153,7 +155,7 @@
 .pp[dir="rtl"] .pp-week { background-position:left 16px center; }
 .pp .pp-rb { flex:none; }
 .pp .pp-lang { font-weight:600; }
-@container (max-width:860px) { .pp .pp-hd { gap:8px; } .pp .pp-hd strong { font-size:14.5px; } .pp .pp-hd .pp-s { flex:none; width:44px; height:44px; } .pp .pp-rb { width:44px; height:44px; } .pp .pp-hd .pp-lang { width:44px; padding:0; } }
+@container (max-width:860px) { .pp .pp-hd { gap:8px; } .pp .pp-hd strong { font-size:14.5px; } .pp .pp-hd .pp-s { flex:none; width:50px; height:50px; } .pp .pp-rb { width:44px; height:44px; } .pp .pp-hd .pp-lang { width:44px; padding:0; } }
 
 /* Sign-in: the school front fills the side of the page to its edges and dissolves into the background. */
 .pp .pp-lg { position:relative; overflow:hidden; min-height:100vh; display:flex; align-items:center; padding:24px 0; }

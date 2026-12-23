@@ -69,7 +69,7 @@ export default function ParentPortal() {
   let body: ReactNode;
   if (session === undefined) body = <div className="pp-wait" role="status"><Star className="pp-s" /><span className="pp-mut">{t.school}</span></div>;
   else if (session === null) body = <SignIn t={t} basePath={basePath} notice={notice ? t[notice] : ""} language={languageButton} onSignedIn={(next) => { setNotice(null); setSession(next); go("home"); }} />;
-  else if (session.mustChangePin) body = <NewPin t={t} token={session.token} onSaved={() => setSession({ ...session, mustChangePin: false })} onExpired={() => { setNotice("expired"); setSession(null); }} />;
+  else if (session.mustChangePin) body = <NewPin t={t} basePath={basePath} token={session.token} onSaved={() => setSession({ ...session, mustChangePin: false })} onExpired={() => { setNotice("expired"); setSession(null); }} />;
   else body = <Screens session={session} language={language} view={view} go={go} languageButton={languageButton} onSignOut={() => { void signOutParent(session.token); setSession(null); window.history.replaceState(null, "", window.location.pathname); }} />;
 
   // translate="no": the shared page translator must not touch subject names or these texts.
@@ -164,7 +164,7 @@ function Screens({ session, language, view, go, languageButton, onSignOut }: { s
   }
 
   return <><div className="pp-in">
-    <header className="pp-hd"><Star className="pp-s" /><div><strong>{t.school}</strong><small>{t.section}</small></div>{nav("pp-top")}{isParentDemo && <span className="pp-demo">{t.demo}</span>}<span className="pp-sp" />{languageButton}<Link className="pp-rb" href="/support" aria-label={t.support} title={t.support}><Icon name="help" /></Link><button type="button" className="pp-rb" aria-label={t.signOut} title={t.signOut} onClick={onSignOut}><Icon name="out" /></button></header>
+    <header className="pp-hd"><img className="pp-s" src={`${process.env.NEXT_PUBLIC_BASE_PATH ?? ""}/school-emblem.png`} alt="" width={56} height={56} /><div><strong>{t.school}</strong><small>{t.section}</small></div>{nav("pp-top")}{isParentDemo && <span className="pp-demo">{t.demo}</span>}<span className="pp-sp" />{languageButton}<Link className="pp-rb" href="/support" aria-label={t.support} title={t.support}><Icon name="help" /></Link><button type="button" className="pp-rb" aria-label={t.signOut} title={t.signOut} onClick={onSignOut}><Icon name="out" /></button></header>
     <main>{screen}</main>
   </div>{nav("pp-bot")}</>;
 }

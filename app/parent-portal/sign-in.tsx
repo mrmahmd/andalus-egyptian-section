@@ -44,7 +44,7 @@ export function SignIn({ t, basePath, notice, language, onSignedIn }: { t: Porta
   </main>;
 }
 
-export function NewPin({ t, token, onSaved, onExpired }: { t: PortalText; token: string; onSaved: () => void; onExpired: () => void }) {
+export function NewPin({ t, basePath, token, onSaved, onExpired }: { t: PortalText; basePath: string; token: string; onSaved: () => void; onExpired: () => void }) {
   const [pin, setPin] = useState("");
   const [repeat, setRepeat] = useState("");
   const [failure, setFailure] = useState<PinFailure | "mismatch" | null>(null);
@@ -60,7 +60,7 @@ export function NewPin({ t, token, onSaved, onExpired }: { t: PortalText; token:
     if (result === "ok") onSaved(); else if (result === "expired") onExpired(); else setFailure(result);
   };
   return <main className="pp-single"><form className="pp-fm" onSubmit={submit} noValidate>
-    <Star className="pp-pinstar" /><h1>{t.newPinTitle}</h1><p className="pp-mut">{t.newPinIntro}</p>
+    <img className="pp-pinlogo" src={`${basePath}/school-logo.png`} alt={t.school} width={170} height={131} /><h1>{t.newPinTitle}</h1><p className="pp-mut">{t.newPinIntro}</p>
     <Field id="new-pin" label={t.newPin} hint={t.pinHint} length={6} value={pin} onChange={setPin} secret autoComplete="new-password" icon="lock" />
     <Field id="repeat-pin" label={t.repeatPin} hint={t.pinHint} length={6} value={repeat} onChange={setRepeat} secret autoComplete="new-password" icon="lock" />
     {failure && <p className="pp-error" role="alert">{t[failure]}</p>}
