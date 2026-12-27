@@ -26,7 +26,7 @@ const text = {
     staffTitle: "انتظرونا مع المنصة الجديدة", staffTerm: "للترم الثاني", staffLead: "كتابة الخطط ومراجعتها ومتابعتها، بشكل أسهل وأوضح.",
     shot: (name: string) => `صورة من المنصة الجديدة: ${name}`,
     plan: "خطة الأسبوع 15", dates: "من 20 إلى 26 ديسمبر 2026", hint: "اضغط على فصل طفلك لتحميل الخطة PDF.",
-    sections: { A: "أ", B: "ب" } as Record<string, string>, file: (name: string) => `تحميل خطة الأسبوع 15 للصف ${name}`, started: "بدأ التحميل",
+    file: (name: string) => `تحميل خطة الأسبوع 15 للصف Grade ${name}`, started: "بدأ التحميل",
   },
   en: {
     school: "AlAndalus Private Schools, Egyptian Section", title: "A new, organised platform is on its way", term: "in Term 2",
@@ -35,7 +35,7 @@ const text = {
     staffTitle: "The new platform is on its way", staffTerm: "for Term 2", staffLead: "A clearer, easier way to write, review and follow weekly plans.",
     shot: (name: string) => `Screenshot of the new platform: ${name}`,
     plan: "Week 15 plan", dates: "20 to 26 December 2026", hint: "Choose your child’s class to download the plan as a PDF.",
-    sections: { A: "A", B: "B" } as Record<string, string>, file: (name: string) => `Download the Week 15 plan for class ${name}`, started: "Download started",
+    file: (name: string) => `Download the Week 15 plan for Grade ${name}`, started: "Download started",
   },
 };
 
@@ -69,9 +69,9 @@ export default function ComingSoon({ basePath, audience = "parents" }: { basePat
         <div className="cs-plan-in">
           <div className="cs-plan-head"><h2 id="week-15-title">{t.plan}</h2><p>{t.dates}<br />{t.hint}</p></div>
           <ul>{classes.map(({ grade, section }) => {
-            const id = `${grade}${section.toLowerCase()}`, name = `${grade} ${t.sections[section]}`;
+            const id = `${grade}${section.toLowerCase()}`, name = `${grade}${section}`;
             return <li key={id}><a href={`${basePath}/week-15/week-15-grade-${id}.pdf`} download={`Week 15 - Grade ${grade}${section}.pdf`} aria-label={t.file(name)} style={{ background: tones[(grade - 1) % tones.length] }} onClick={() => setStarted(id)}>
-              <b>{name}</b>{started === id ? <span role="status">{t.started}</span> : <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7.5 11l4.5 4.5 4.5-4.5M5 20h14" /></svg>}
+              <b lang="en" dir="ltr"><small>Grade</small> {name}</b>{started === id ? <span role="status">{t.started}</span> : <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7.5 11l4.5 4.5 4.5-4.5M5 20h14" /></svg>}
             </a></li>;
           })}</ul>
         </div>
