@@ -1,5 +1,5 @@
-import HomeFamilyContent from "./home-family-content";
+import ComingSoon from "./coming-soon/coming-soon";
 
 export default function Home() {
-  return <HomeFamilyContent basePath={process.env.NEXT_PUBLIC_BASE_PATH ?? ""} />;
+  return <ComingSoon basePath={process.env.NEXT_PUBLIC_BASE_PATH ?? ""} />;
 }

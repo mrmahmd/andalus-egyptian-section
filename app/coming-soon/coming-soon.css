@@ -1,0 +1,77 @@
+/* "Coming in Term 2" home page. Every rule is scoped to .cs. */
+.cs, .cs *, .arabic-ui .cs, .arabic-ui .cs * { box-sizing: border-box; font-family: "Alexandria", "Cairo", sans-serif !important; }
+.cs { container-type: inline-size; min-height: 100vh; background: #ECF1F5; color: #101D42; line-height: 1.6; overflow: hidden; }
+.cs h1, .cs h2, .cs p, .cs ul { margin: 0; padding: 0; list-style: none; }
+.cs button { font: inherit; color: inherit; border: 0; cursor: pointer; }
+.cs :focus-visible { outline: 3px solid #E26263; outline-offset: 3px; }
+.cs svg path { vector-effect: none; }
+.cs-cta svg, .cs-plan li svg { width: 24px; height: 24px; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+
+.cs-hero { max-width: 1240px; margin: 0 auto; padding: 24px 32px 56px; text-align: center; }
+.cs-hero header { display: flex; align-items: flex-start; justify-content: space-between; }
+.cs-hero header img { width: 138px; height: auto; }
+.cs-lang { min-width: 48px; height: 46px; padding: 0 20px; border-radius: 23px; background: #fff; font-weight: 600; font-size: 14px; }
+body:has(.cs) { padding-bottom: 0 !important; background: #ECF1F5; }
+.cs-hero h1, .cs-lead, .cs-cta { position: relative; z-index: 2; }
+.cs h1 { max-width: 1120px; margin: -40px auto 0; font-size: clamp(32px, 4cqw, 53px); font-weight: 700; line-height: 1.38; letter-spacing: 0; text-wrap: balance; }
+.cs[lang="en"] h1 { font-size: clamp(30px, 3.2cqw, 44px); line-height: 1.2; letter-spacing: -.02em; }
+.cs h1 span { display: block; color: #9A4997; }
+.cs-lead { margin-top: 10px !important; font-size: clamp(16px, 1.6cqw, 20px); color: #536080; }
+.cs-cta { display: inline-flex; align-items: center; justify-content: center; gap: 12px; height: 60px; margin-top: 24px; padding: 0 32px; border-radius: 30px; background: #101D42; color: #fff; font-weight: 600; font-size: 17px; text-decoration: none; }
+.cs-cta:hover { background: #1C2F66; }
+
+/* The school star rises behind the new platform, like the start of a new term. */
+.cs-stage { position: relative; width: min(720px, 62cqw); margin: min(238px, 20cqw) auto 0; }
+.cs-star { position: absolute; z-index: 0; left: 50%; top: 58%; width: 138%; transform: translate(-50%, -50%); animation: cs-rise 1.3s cubic-bezier(.2, .8, .2, 1); }
+.cs-star g { transform-box: view-box; }
+.cs-laptop { position: relative; z-index: 1; }
+.cs-screen { position: relative; aspect-ratio: 1.6; overflow: hidden; border: 14px solid #101D42; border-bottom-width: 18px; border-radius: 26px 26px 0 0; background: #ECF1F5; }
+.cs-screen img, .cs-phone img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; transition: opacity .35s; }
+.cs-screen img.on, .cs-phone img.on { opacity: 1; }
+.cs-laptop i { display: block; height: 20px; margin: 0 -6.5%; border-radius: 4px 4px 22px 22px; background: #28407F; }
+.cs-phone { position: absolute; z-index: 2; inset-inline-end: -7%; bottom: -26px; width: 23%; aspect-ratio: 390 / 844; overflow: hidden; border: 8px solid #101D42; border-radius: 34px; background: #ECF1F5; box-shadow: 0 0 0 6px #ECF1F5; }
+.cs-views { position: relative; z-index: 3; display: inline-flex; gap: 4px; margin-top: 62px; padding: 6px; border-radius: 30px; background: #fff; }
+.cs-views button { height: 46px; padding: 0 22px; border-radius: 23px; background: none; font-weight: 500; font-size: 15px; }
+.cs-views button[aria-pressed="true"] { background: #101D42; color: #fff; font-weight: 600; }
+@keyframes cs-rise { from { transform: translate(-50%, -8%) rotate(-45deg) scale(.6); } }
+
+.cs-plan { position: relative; overflow: hidden; background: #101D42; color: #fff; border-radius: 48px 48px 0 0; padding: 64px 32px 32px; scroll-margin-top: 0; }
+.cs-mark { position: absolute; width: 620px; inset-inline-end: -210px; top: -230px; }
+.cs-plan-in { position: relative; max-width: 1140px; margin: 0 auto; }
+.cs-plan-head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 12px 40px; }
+.cs h2 { font-size: clamp(30px, 4cqw, 48px); font-weight: 700; line-height: 1.35; }
+.cs-plan-head p { color: #C8D3EE; font-size: 17px; }
+.cs-plan ul { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 12px; margin-top: 32px; }
+.cs-plan li a { display: flex; flex-direction: column; align-items: flex-start; justify-content: space-between; height: 124px; padding: 16px 20px; border-radius: 10px 34px 10px 34px; color: #101D42; text-decoration: none; transition: border-radius .25s, transform .25s; }
+.cs-plan li a:hover { border-radius: 34px 10px 34px 10px; transform: translateY(-4px); }
+.cs-plan li b { font-size: 32px; font-weight: 700; line-height: 1.3; }
+.cs-plan li span { font-size: 13.5px; font-weight: 600; }
+.cs-foot { position: relative; margin-top: 48px !important; text-align: center; color: #C8D3EE; font-size: 14px; }
+
+@container (max-width: 1180px) { .cs h1 { margin-top: 12px; } }
+.cs-staff .cs-views { margin-top: 40px; }
+.cs-staff .cs-hero { padding-bottom: 64px; }
+
+@container (max-width: 760px) {
+  .cs-hero { padding: 16px 20px 40px; }
+  .cs-hero header img { width: 112px; }
+  .cs h1 { margin-top: 18px; }
+  .cs-cta { width: 100%; }
+  .cs-stage { width: 224px; margin-top: 74px; }
+  .cs-laptop { display: none; }
+  .cs-staff .cs-stage { width: 100%; margin-top: 84px; }
+  .cs-staff .cs-star { top: 74%; width: 420px; }
+  .cs-staff .cs-laptop { display: block; }
+  .cs-staff .cs-screen { border-width: 8px; border-bottom-width: 11px; border-radius: 18px 18px 0 0; }
+  .cs-staff .cs-laptop i { height: 12px; margin: 0 -3%; }
+  .cs-star { top: 50%; width: 440px; }
+  .cs-phone { position: relative; inset: auto; width: 100%; border-width: 9px; border-radius: 38px; }
+  .cs-views { display: flex; margin-top: 46px; }
+  .cs-views button { flex: 1; padding: 0 6px; font-size: 13.5px; }
+  .cs-plan { padding: 44px 20px 26px; border-radius: 36px 36px 0 0; }
+  .cs-plan ul { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-top: 24px; }
+  .cs-plan li a { height: 104px; padding: 12px 14px; border-radius: 8px 28px 8px 28px; }
+  .cs-plan li b { font-size: 26px; }
+  .cs-mark { width: 420px; }
+}
+@media (prefers-reduced-motion: reduce) { .cs *, .cs-star { animation: none !important; transition: none !important; } }
